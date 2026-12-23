@@ -102,7 +102,7 @@ public class GuiLangs {
         provider.add("gui.neoecoae.large_integrated_working_station.no_task", "Task: Idle");
         provider.add("gui.neoecoae.large_integrated_working_station.task", "Task: %s");
         provider.add("gui.neoecoae.large_integrated_working_station.recipe_empty", "Waiting for input");
-        provider.add("gui.neoecoae.large_integrated_working_station.recipe", "Input: %s items, %s mB");
+        provider.add("gui.neoecoae.large_integrated_working_station.recipe", "Input: %s items, %s");
         provider.add("gui.neoecoae.large_integrated_working_station.overclock_button", "OC");
         provider.add("gui.neoecoae.large_integrated_working_station.cooling_button", "AC");
         provider.add("gui.neoecoae.large_integrated_working_station.settings", "OC: %s; cooling: %s");
@@ -179,7 +179,7 @@ public class GuiLangs {
         provider.add("gui.neoecoae.workstation.card.actual_cooling", "Actual cooling rate");
         provider.add("gui.neoecoae.workstation.card.cooling_capacity", "Coolant capacity");
         provider.add("gui.neoecoae.workstation.card.energy", "Energy: %s AE/t");
-        provider.add("gui.neoecoae.workstation.card.coolant_usage", "Coolant: %s mB/t");
+        provider.add("gui.neoecoae.workstation.card.coolant_usage", "Coolant: %s/t");
         provider.add("gui.neoecoae.workstation.card.toggle_hint", "Left-click to toggle");
         provider.add("gui.neoecoae.workstation.card.smart_hint", "Right-click the cooling module to configure");
         provider.add("gui.neoecoae.workstation.card.parallel_limit", "Current parallel limit");
@@ -259,7 +259,7 @@ public class GuiLangs {
         provider.add("gui.neoecoae.workstation.queue_all_visible", "All queued tasks are visible.");
         provider.add("gui.neoecoae.workstation.queue_scroll_hint", "Scroll here or drag the scrollbar to browse tasks.");
         provider.add("gui.neoecoae.workstation.task_amount", "Output amount: %s");
-        provider.add("gui.neoecoae.workstation.task_fluid_amount", "Output amount: %s mB");
+        provider.add("gui.neoecoae.workstation.task_fluid_amount", "Output amount: %s");
         provider.add("gui.neoecoae.workstation.task_source", "Task recipe family: %s");
         provider.add("gui.neoecoae.workstation.task_queued", "Queued");
         provider.add("gui.neoecoae.workstation.task_output", "Delivering");
@@ -295,8 +295,8 @@ public class GuiLangs {
         provider.add("gui.neoecoae.workstation.cooling_on", "Cooling: on");
         provider.add("gui.neoecoae.workstation.cooling_off", "Cooling: off");
         provider.add("gui.neoecoae.workstation.no_coolant", "No coolant");
-        provider.add("gui.neoecoae.workstation.cooling_thermal_hint", "Consumes 100 mB/t while cooling, including when tasks are paused.");
-        provider.add("gui.neoecoae.workstation.cooling_coolant_hint", "Consumes 100 mB only on ticks that advance an overclocked batch.");
+        provider.add("gui.neoecoae.workstation.cooling_thermal_hint", "Consumes 0.1 B/t while cooling, including when tasks are paused.");
+        provider.add("gui.neoecoae.workstation.cooling_coolant_hint", "Consumes 0.1 B only on ticks that advance an overclocked batch.");
         provider.add("gui.neoecoae.workstation.cooling_preheat_hint", "Enabling active cooling stops preheating.");
         provider.add("gui.neoecoae.workstation.preheat", "Preheating");
         provider.add("gui.neoecoae.workstation.preheat_unavailable", "Preheat: N/A");

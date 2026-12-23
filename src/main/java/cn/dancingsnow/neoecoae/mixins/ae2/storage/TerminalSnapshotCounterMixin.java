@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Only ECO-published snapshots are lazy; native counters and all their mutable views retain AE2 semantics. */
-@Mixin(value = KeyCounter.class, remap = false)
+@Mixin(value = KeyCounter.class)
 public abstract class TerminalSnapshotCounterMixin implements SnapshotCounter {
     @Shadow @Final @Mutable private it.unimi.dsi.fastutil.objects.Reference2ObjectMap<Object, ?> lists;
     @Unique private volatile boolean neoecoae$isSnapshot;
@@ -82,7 +82,7 @@ public abstract class TerminalSnapshotCounterMixin implements SnapshotCounter {
         cir.setReturnValue(contents != null ? contents.size() == 0 : materialized == null || materialized.isEmpty());
     }
 
-    @ModifyVariable(method = {"add", "set", "remove(Lappeng/api/stacks/AEKey;)J"},
+    @ModifyVariable(method = {"add", "set", "remove"},
         at = @At("HEAD"), argsOnly = true, index = 1)
     private AEKey neoecoae$beforeKeyMutation(AEKey key) {
         neoecoae$materializeSnapshot();

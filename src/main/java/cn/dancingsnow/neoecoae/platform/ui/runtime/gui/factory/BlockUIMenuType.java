@@ -16,8 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.Nullable;
 
 public final class BlockUIMenuType {
@@ -132,14 +132,14 @@ public final class BlockUIMenuType {
             if (originalBlockEntity != null && !originalBlockEntity.isRemoved()) originalBlockEntity.setChanged();
         }
     }
-    private static final UIFactory<BlockUIHolder> FACTORY=new UIFactory<>(ResourceLocation.fromNamespaceAndPath("neoecoae","block_ui")){
+    private static final UIFactory<BlockUIHolder> FACTORY=new UIFactory<>(new ResourceLocation("neoecoae","block_ui")){
         @Override protected com.lowdragmc.lowdraglib.gui.modular.ModularUI createUITemplate(BlockUIHolder holder,Player player){return holder.isInvalid()?null:holder.createUI(player);}
-        @OnlyIn(Dist.CLIENT)
+        @Environment(EnvType.CLIENT)
         @Override protected BlockUIHolder readHolderFromSyncData(FriendlyByteBuf buffer){return ClientHolderReader.read(buffer);}
         @Override protected void writeHolderToSyncData(FriendlyByteBuf buffer,BlockUIHolder holder){holder.writeToSyncData(buffer);}
     };
     // Keep client-only types out of the factory's verification during dedicated-server setup.
-    @OnlyIn(Dist.CLIENT)
+    @Environment(EnvType.CLIENT)
     private static final class ClientHolderReader {
         private static BlockUIHolder read(FriendlyByteBuf buffer) {
             return BlockUIHolder.readFromSyncData(net.minecraft.client.Minecraft.getInstance().player, buffer);

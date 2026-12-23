@@ -10,7 +10,6 @@ import cn.dancingsnow.neoecoae.grid.storage.listing.NetworkInventoryCache;
 import cn.dancingsnow.neoecoae.grid.storage.listing.SubnetListingPolicy;
 import cn.dancingsnow.neoecoae.grid.storage.transfer.StorageBusTransferFilter;
 import cn.dancingsnow.neoecoae.grid.crafting.display.terminal.ExactAmountCollector;
-import net.minecraftforge.server.ServerLifecycleHooks;
 import appeng.util.prioritylist.DefaultPriorityList;
 import appeng.util.prioritylist.IPartitionList;
 import appeng.util.prioritylist.PrecisePriorityList;
@@ -26,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** AE2 15.4.11 read-view bridge, with bounded observation of mutable precise filters. */
-@Mixin(value = MEInventoryHandler.class, remap = false)
+@Mixin(value = MEInventoryHandler.class)
 public abstract class MEInventoryHandlerListingMixin extends DelegatingMEInventory implements StorageListingDelta, NetworkInventoryCache.SubnetBus {
     @Shadow private boolean filterAvailableContents;
     @Shadow private boolean allowExtraction;
@@ -86,7 +85,7 @@ public abstract class MEInventoryHandlerListingMixin extends DelegatingMEInvento
                 || filterAvailableContents && !allowExtraction || !SubnetListingPolicy.isNativeBus(this)
                 || getDelegate().getClass() != NetworkStorage.class || StorageBusTransferFilter.isActive()
                 || ExactAmountCollector.isActive() || filterAvailableContents && !neoecoae$stableFilter()) return null;
-        var server = ServerLifecycleHooks.getCurrentServer();
+        var server = cn.dancingsnow.neoecoae.platform.NEPlatform.currentServer();
         if (server == null || !server.isSameThread()) return null;
         return (NetworkInventoryCache.Mounts) getDelegate();
     }

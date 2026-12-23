@@ -2,21 +2,21 @@
   "type": "neoecoae:integrated_working_station",
   "energy": 200000,
   "inputFluid": {
-    "amount": 2000,
+    "amount": 162000,
     "tag": "minecraft:lava"
   },
   "inputItems": [
     {
       "count": 4,
-      "tag": "forge:dusts/certus_quartz"
+      "tag": "c:certus_quartz_dusts"
     },
     {
       "count": 4,
-      "tag": "forge:dusts/fluix"
+      "tag": "c:fluix_dusts"
     },
     {
       "count": 4,
-      "tag": "forge:dusts/energized_crystal"
+      "tag": "c:energized_crystal_dusts"
     },
     {
       "count": 4,

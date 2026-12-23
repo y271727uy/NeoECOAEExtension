@@ -43,7 +43,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.jetbrains.annotations.Nullable;
-import org.objectweb.asm.Opcodes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.Final;
@@ -64,9 +63,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import cn.dancingsnow.neoecoae.grid.NEMachineLookup;
-import cn.dancingsnow.neoecoae.integration.thunderbolt.ThunderboltApi;
 
-@Mixin(value=CraftingService.class, remap = false)
+@Mixin(value=CraftingService.class)
 public abstract class CraftingServiceMixin implements ECOCraftingNetworkSettings, ECOCraftingOutputRouter,
         IGridServiceProvider, ECOCraftingProviderRevision, ECOCraftingServiceDiagnostics,
         cn.dancingsnow.neoecoae.platform.mixin.CraftingServiceEarlyBridge {
@@ -156,8 +154,6 @@ public abstract class CraftingServiceMixin implements ECOCraftingNetworkSettings
     @Shadow
     @Final
     private IGrid grid;
-    @Shadow
-    private long lastProcessedCraftingLogicChangeTick;
     @Shadow
     @Final
     private IEnergyService energyGrid;
@@ -258,52 +254,25 @@ public abstract class CraftingServiceMixin implements ECOCraftingNetworkSettings
     @Unique
     private int neoecoae$substitutionPatternCount;
 
+    /** Right after AE2 ticked its own CPUs, and before it compares the crafted keys with the previous tick. */
     @Inject(
             method = "onServerEndTick",
             at = @At(
-                    value = "FIELD",
-                    target = "Lappeng/me/service/CraftingService;lastProcessedCraftingLogicChangeTick:J",
-                    opcode = Opcodes.GETFIELD,
+                    value = "INVOKE",
+                    target = "Lappeng/me/service/CraftingService;getCraftables(Lappeng/api/storage/AEKeyFilter;)Ljava/util/Set;",
                     ordinal = 0
             )
     )
-    private void tickClusters1(CallbackInfo ci, @Local(name = "latestChange") long latestChange) {
-        long latestChangeLocal = 0L;
-
+    private void neoecoae$tickClusters(CallbackInfo ci) {
         for (NEComputationCluster cluster : this.neoecoae$computationClusters) {
             if (cluster != null) {
                 for (ECOCraftingCPU cpu : cluster.getActiveCPUs()) {
                     cpu.getLogic().tickCraftingLogic(this.energyGrid, (CraftingService) (Object) this);
-                    latestChangeLocal = Math.max(latestChangeLocal, cpu.getLogic().getLastModifiedOnTick());
+                    cpu.getLogic().getAllWaitingFor(this.currentlyCrafting);
                 }
                 cluster.pruneInactiveCPUs();
             }
         }
-
-        if (latestChangeLocal > latestChange) {
-            this.lastProcessedCraftingLogicChangeTick = -1L;
-        }
-
-    }
-
-    @Inject(
-            method = "onServerEndTick",
-            at = @At(
-                    value = "FIELD",
-                    target = "Lappeng/me/service/CraftingService;interests:Lcom/google/common/collect/Multimap;",
-                    opcode = Opcodes.GETFIELD,
-                    ordinal = 0
-            )
-    )
-    private void tickClusters2(CallbackInfo ci) {
-        for (NEComputationCluster cluster : this.neoecoae$computationClusters) {
-            if (cluster != null) {
-                for (ECOCraftingCPU cpu : cluster.getActiveCPUs()) {
-                    cpu.getLogic().getAllWaitingFor(this.currentlyCrafting);
-                }
-            }
-        }
-
     }
 
     @Inject(
@@ -420,13 +389,13 @@ public abstract class CraftingServiceMixin implements ECOCraftingNetworkSettings
 
     @Override
     public int neoecoae$getSubstitutionPatternCount() {
-        long version = craftingProviders.getLastModifiedOnTick();
+        long version = ((ECOProviderStateSnapshot.Container) (Object) craftingProviders).neoecoae$providerRevision();
         if (version == neoecoae$substitutionPatternCountVersion) {
             return neoecoae$substitutionPatternCount;
         }
 
         Set<IPatternDetails> patterns = new HashSet<>();
-        for (AEKey craftable : craftingProviders.getCraftableKeys()) {
+        for (AEKey craftable : craftingProviders.getCraftables(key -> true)) {
             patterns.addAll(craftingProviders.getCraftingFor(craftable));
         }
         neoecoae$substitutionPatternCount = (int) Math.min(Integer.MAX_VALUE, patterns.stream()
@@ -611,11 +580,6 @@ public abstract class CraftingServiceMixin implements ECOCraftingNetworkSettings
         if (registered != null) return registered;
         ECOCraftingCPU owner = neoecoae$findCpuForJob(jobId);
         if (owner != null) return owner.getLogic().insertExactForJob(jobId, key, amount, mode);
-        for (var cpu : getCpus()) {
-            var accepted = cn.dancingsnow.neoecoae.integration.ae2lt.ECOAe2LtCraftingAdapter
-                    .insertExactCpuOutput(cpu, jobId, key, amount, mode);
-            if (accepted.signum() > 0) return accepted;
-        }
         return ECOCraftingOutputRouter.super.neoecoae$insertExactIntoCpuForJob(jobId, key, amount, mode);
     }
 
@@ -796,10 +760,6 @@ public abstract class CraftingServiceMixin implements ECOCraftingNetworkSettings
                         "[ECO-CRAFT-SUBMIT] stage=eco-route route=explicit-non-eco-fallthrough plan={} target={}",
                         neoecoae$describeSubmissionPlan(job), neoecoae$describeSubmissionTarget(target));
             }
-            return;
-        }
-
-        if (ThunderboltApi.containsTianshuLoop(job.patternTimes().keySet())) {
             return;
         }
 

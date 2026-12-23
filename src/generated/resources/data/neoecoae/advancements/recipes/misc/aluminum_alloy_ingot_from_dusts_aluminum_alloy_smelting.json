@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "tag": "forge:dusts/aluminum_alloy"
+            "tag": "c:aluminum_alloy_dusts"
           }
         ]
       },

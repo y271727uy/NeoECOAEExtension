@@ -10,7 +10,7 @@ import java.util.Map;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(value = ExecutingCraftingJob.class, remap = false)
+@Mixin(value = ExecutingCraftingJob.class)
 public abstract class Ae2CpuJobAccessor
         implements cn.dancingsnow.neoecoae.grid.crafting.execution.external.ECOExternalCpuJob {
     @Accessor("tasks")

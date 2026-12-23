@@ -29,7 +29,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 
 /** Assembles the controller UI; drawing, transport and events have dedicated components. */
 public final class CraftingHostPanelUI {
@@ -48,7 +48,7 @@ public final class CraftingHostPanelUI {
         LongSupplier overflowCapacity, IntSupplier theoreticalOverclockTimes, IntSupplier effectiveOverclockTimes,
         IntSupplier executionTicks, LongSupplier performanceAverageNanos, LongSupplier energyUsage, BooleanSupplier creativeEnergy,
         IntSupplier coolantAmount, IntSupplier coolantCapacity, IntSupplier coolantMaxOverclock,
-        Supplier<FluidStack> coolantFluid, Supplier<FluidStack> outputFluid, IntSupplier outputCapacity,
+        Supplier<FluidStack> coolantFluid, Supplier<FluidStack> outputFluid, LongSupplier outputCapacity,
         Supplier<HolderLookup.Provider> registries, Supplier<? extends java.util.Collection<?>> tasks,
         BooleanSupplier ignoringPatternSubstitutions, IntSupplier substitutionPatternCount,
         Runnable toggleIgnoringPatternSubstitutions, IntSupplier networkFrequency, IntConsumer adjustNetworkFrequency,

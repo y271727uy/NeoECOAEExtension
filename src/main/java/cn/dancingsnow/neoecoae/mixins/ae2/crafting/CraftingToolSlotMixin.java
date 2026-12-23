@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = AECraftingPattern.class, remap = false)
+@Mixin(value = AECraftingPattern.class)
 public abstract class CraftingToolSlotMixin {
     @Shadow @Final private GenericStack[] sparseInputs;
     @Shadow @Final private CraftingRecipe recipe;
@@ -76,7 +76,7 @@ public abstract class CraftingToolSlotMixin {
         if (level == null) {
             // Vanilla shaped/shapeless recipes have fixed outputs and world-independent matching.
             cir.setReturnValue((recipe.getClass() == ShapedRecipe.class || recipe.getClass() == ShapelessRecipe.class)
-                    && getRecipeIngredient(slot).isSimple() && recipe.matches(grid, null));
+                    && !getRecipeIngredient(slot).requiresTesting() && recipe.matches(grid, null));
         } else {
             cir.setReturnValue(recipe.matches(grid, level)
                     && ItemStack.matches(output, recipe.assemble(grid, level.registryAccess())));

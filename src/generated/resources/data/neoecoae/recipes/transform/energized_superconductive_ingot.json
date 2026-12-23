@@ -5,13 +5,13 @@
   },
   "ingredients": [
     {
-      "tag": "forge:dusts/energized_fluix_crystal"
+      "tag": "c:energized_fluix_crystal_dusts"
     },
     {
-      "tag": "forge:dusts/aluminum"
+      "tag": "c:aluminum_dusts"
     },
     {
-      "tag": "forge:silicon"
+      "tag": "c:silicon"
     },
     {
       "tag": "neoecoae:superconductive_ingot_base"

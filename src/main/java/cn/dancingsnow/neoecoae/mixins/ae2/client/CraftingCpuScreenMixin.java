@@ -27,7 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /** Keeps controls available for an ECO job even when its accounting table is temporarily empty. */
-@Mixin(value = CraftingCPUScreen.class, remap = false)
+@Mixin(value = CraftingCPUScreen.class)
 public abstract class CraftingCpuScreenMixin extends AEBaseScreen<CraftingCPUMenu> {
     @Shadow private CraftingStatus status;
     @Unique private ToggleButton neoecoae$pause;
@@ -69,8 +69,7 @@ public abstract class CraftingCpuScreenMixin extends AEBaseScreen<CraftingCPUMen
         neoecoae$pause.setState(status instanceof ECOCraftingStatusSuspension state && state.neoecoae$isSuspended());
     }
     @WrapOperation(
-        method = {"render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",
-            "m_88315_(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"},
+        method = {"render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"},
         at = @At(value = "INVOKE", target = "Ljava/util/List;isEmpty()Z")
     )
     private boolean neoecoae$jobCanBeControlled(List<?> entries, Operation<Boolean> original) {

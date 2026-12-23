@@ -32,10 +32,9 @@ import java.util.List;
 import java.util.NavigableMap;
 import java.util.Objects;
 import java.util.function.Consumer;
-import net.minecraftforge.server.ServerLifecycleHooks;
 
 /** Prevents storage totals from disappearing when an unbounded stack is combined with another inventory. */
-@Mixin(value = NetworkStorage.class, remap = false)
+@Mixin(value = NetworkStorage.class)
 public abstract class NetworkStorageMixin implements ECOBigIntegerStorage, NetworkInventoryCache.Mounts,
         TerminalInventorySnapshot.Source, ECOCreativeSupply.Source {
     private static final BigInteger MAX_LONG = BigInteger.valueOf(Long.MAX_VALUE);
@@ -137,7 +136,7 @@ public abstract class NetworkStorageMixin implements ECOBigIntegerStorage, Netwo
     @Unique
     private void neoecoae$refillStockChanged(AEKey key) {
         if (neoecoae$creativeSupply == null) return;
-        var server = ServerLifecycleHooks.getCurrentServer();
+        var server = cn.dancingsnow.neoecoae.platform.NEPlatform.currentServer();
         if (server != null && server.isSameThread()) neoecoae$creativeSupply.stockChanged(key);
     }
 

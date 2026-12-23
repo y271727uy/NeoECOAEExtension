@@ -5,13 +5,13 @@
   },
   "ingredients": [
     {
-      "tag": "forge:dusts/certus_quartz"
+      "tag": "c:certus_quartz_dusts"
     },
     {
-      "tag": "forge:dusts/fluix"
+      "tag": "c:fluix_dusts"
     },
     {
-      "tag": "forge:dusts/energized_crystal"
+      "tag": "c:energized_crystal_dusts"
     },
     {
       "tag": "neoecoae:crystal_ingot_base"

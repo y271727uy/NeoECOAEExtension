@@ -2,7 +2,7 @@ package cn.dancingsnow.neoecoae.platform.ui.runtime.gui.util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import java.util.List;
 public final class DrawerHelper {
     private DrawerHelper(){}

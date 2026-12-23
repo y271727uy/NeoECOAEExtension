@@ -7,6 +7,8 @@ import cn.dancingsnow.neoecoae.grid.crafting.display.format.DisplayNumbers;
 
 import appeng.api.client.AEKeyRendering;
 import appeng.api.stacks.AEFluidKey;
+import appeng.api.stacks.AEKeyType;
+import appeng.api.stacks.AmountFormat;
 import cn.dancingsnow.neoecoae.blocks.entity.ECOLargeIntegratedWorkingStationBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.LargeWorkstationOverclock;
 import cn.dancingsnow.neoecoae.gui.crafting.CraftingListCard;
@@ -42,7 +44,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 /** Clipped three-row viewport with a small synchronized buffer for continuous scrolling. */
@@ -308,7 +310,8 @@ final class LargeWorkstationPanel extends BindableValue<Tag> {
         if (task == null) return List.of(title("empty_task"), hint("queue_empty_hint"));
         List<Component> lines = new ArrayList<>();
         lines.add(task.title().copy().withStyle(ChatFormatting.YELLOW));
-        lines.add(tr(task.fluid().isEmpty() ? "task_amount" : "task_fluid_amount", HostText.expandedNumber(task.amount())));
+        lines.add(task.fluid().isEmpty() ? tr("task_amount", HostText.expandedNumber(task.amount()))
+            : tr("task_fluid_amount", HostText.fluid(task.amount())));
         lines.add(tr("task_source", task.module().title()));
         lines.add(Component.translatable(task.status()).withStyle(style -> style.withColor(task.statusColor() & 0xFFFFFF)));
         if (!task.detail().isEmpty()) lines.add(Component.translatable(task.detail()));
@@ -485,7 +488,7 @@ final class LargeWorkstationPanel extends BindableValue<Tag> {
                 supplied ? CraftingTooltipCard.CYAN : CraftingTooltipCard.WARN);
         if (temperatureEnabled()) {
             double circulation = smart
-                ? (double) state.getInt("coolantPerTick") / LargeWorkstationThermal.COOLANT_PER_TICK : 1;
+                ? (double) state.getLong("coolantPerTick") / LargeWorkstationThermal.COOLANT_PER_TICK : 1;
             card.row(null, CraftingTooltipCard.MUTED, card("actual_cooling"),
                     card("rate", unit().formatDifference(state.getDouble("coolingPerSecond"), 2), unit().symbol()),
                     CraftingTooltipCard.PRIMARY)
@@ -500,7 +503,7 @@ final class LargeWorkstationPanel extends BindableValue<Tag> {
             card.row(null, CraftingTooltipCard.MUTED,
                 card("energy", CraftingTooltipCard.group(ECOLargeIntegratedWorkingStationBlockEntity.SMART_COOLING_AE_PER_TICK))
                     .withStyle(style -> style.withColor(CraftingTooltipCard.MUTED)),
-                card("coolant_usage", CraftingTooltipCard.group(state.getInt("coolantPerTick"))), CraftingTooltipCard.MUTED);
+                card("coolant_usage", HostText.fluid(state.getLong("coolantPerTick"))), CraftingTooltipCard.MUTED);
         }
         MutableComponent hint = Component.empty();
         if (toggle) hint.append(card("toggle_hint"));
@@ -645,7 +648,8 @@ final class LargeWorkstationPanel extends BindableValue<Tag> {
             context.pose.popPose();
         }
         wrappedText(context, task.title(), 33, y + 1, 43, 0.6f, 2, TEXT);
-        centeredText(context, Component.literal("×" + number(task.amount())), 12, y + 19, 18, 0.5f, MUTED);
+        centeredText(context, Component.literal(task.fluid().isEmpty() ? "×" + number(task.amount())
+            : AEKeyType.fluids().formatAmount(task.amount(), AmountFormat.SLOT)), 12, y + 19, 18, 0.5f, MUTED);
         int detailWidth = task.returnable() ? 30 : 43;
         text(context, tr(!task.current() ? "task_queued" : task.progress() >= 200 ? "task_output"
             : task.problem() ? "status_paused" : "status_running"), 33, y + 13, detailWidth, 0.55f, task.statusColor());

@@ -5,14 +5,12 @@ import appeng.core.definitions.AEItems;
 import appeng.core.localization.GuiText;
 import cn.dancingsnow.neoecoae.NeoECOAE;
 import cn.dancingsnow.neoecoae.api.ECOCellModels;
-import cn.dancingsnow.neoecoae.api.integration.Integration;
 import cn.dancingsnow.neoecoae.items.ECOStorageCellItem;
 import com.tterrag.registrate.util.entry.ItemEntry;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+
 
 import java.util.List;
 
-@Integration("appbot")
 public class AppBotaniaIntegration {
     public void apply() {
         NEAppBotCellTypes.register();
@@ -22,10 +20,10 @@ public class AppBotaniaIntegration {
         ECOCellModels.register(NEAppBotItems.ECO_MANA_CELL_64M, NeoECOAE.id("block/cell/storage_cell_l6_mana"));
         ECOCellModels.register(NEAppBotItems.ECO_MANA_CELL_256M, NeoECOAE.id("block/cell/storage_cell_l9_mana"));
 
-        NeoECOAE.MOD_BUS.addListener(this::initUpgrades);
+        NeoECOAE.afterRegistration(this::initUpgrades);
     }
 
-    private void initUpgrades(FMLCommonSetupEvent event) {
+    private void initUpgrades() {
         String storageCellGroup = GuiText.StorageCells.getTranslationKey();
 
         List<ItemEntry<ECOStorageCellItem>> cells = List.of(

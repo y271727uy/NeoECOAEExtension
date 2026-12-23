@@ -12,7 +12,6 @@ import cn.dancingsnow.neoecoae.api.me.provider.ECOParallelCraftingProviders;
 import cn.dancingsnow.neoecoae.config.NEConfig;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.batch.plan.ECOExactBatchPlanner;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.job.ExecutingCraftingJob;
-import cn.dancingsnow.neoecoae.integration.extendedaeplus.ECOExtendedAEPlusVirtualCrafting;
 import cn.dancingsnow.neoecoae.grid.crafting.amount.PlannerAmount;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -115,21 +114,8 @@ public final class ECOCraftingDispatchAccounting {
                 result.remainders(),
                 "dispatch",
                 () -> {
-                    boolean virtual = ECOExtendedAEPlusVirtualCrafting.isEnabled(provider)
-                            && !job.exactOrder
-                            && hasTerminalVirtualOutput(request);
                     for (var output : result.outputs()) {
-                        boolean virtualOutput = virtual && output.what().equals(job.finalOutput.what());
-                        long virtualAmount = virtualOutput ? Math.min(output.amount(), Math.max(0L, job.remainingAmount)) : 0L;
-                        job.remainingAmount -= virtualAmount;
-                        if (virtualAmount > 0L) {
-                            job.timeTracker.decrementItems(virtualAmount, output.what().getType());
-                        }
-
-                        // Virtual final products need no return. Intermediate products and containers still do.
-                        if (!virtualOutput) {
-                            job.waitingFor.insert(output.what(), output.amount(), Actionable.MODULATE);
-                        }
+                        job.waitingFor.insert(output.what(), output.amount(), Actionable.MODULATE);
                     }
 
                     for (var remainder : result.remainders()) {
@@ -154,9 +140,7 @@ public final class ECOCraftingDispatchAccounting {
                     if (!job.exactOrder && ECOCraftingTimeCompat.available()
                             && context.cpu() instanceof ECOCraftingCPU cpu) {
                         for (var output : result.outputs()) {
-                            if (!virtual || !output.what().equals(job.finalOutput.what())) {
-                                ECOCraftingTimeCompat.expect(cpu, output.what(), output.amount());
-                            }
+                            ECOCraftingTimeCompat.expect(cpu, output.what(), output.amount());
                         }
                         for (var remainder : result.remainders()) {
                             ECOCraftingTimeCompat.expect(cpu, remainder.what(), remainder.amount());
@@ -179,28 +163,6 @@ public final class ECOCraftingDispatchAccounting {
                     markDirty.run();
                 }
         );
-    }
-
-    private static boolean hasTerminalVirtualOutput(ECOCraftingDispatchRequest request) {
-        var job = request.job();
-        if (job.finalOutput == null) {
-            return false;
-        }
-
-        var key = job.finalOutput.what();
-
-        // Never virtually consume a product used as a dependency or a cycle seed in this plan.
-        for (var pattern : job.tasks.keySet()) {
-            for (var input : pattern.getInputs()) {
-                for (var possible : input.getPossibleInputs()) {
-                    if (key.equals(possible.what())) {
-                        return false;
-                    }
-                }
-            }
-        }
-
-        return true;
     }
 
     private static void audit(

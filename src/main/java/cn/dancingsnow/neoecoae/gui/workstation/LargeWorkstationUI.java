@@ -36,8 +36,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import com.lowdragmc.lowdraglib.side.fluid.IFluidTransfer;
+import appeng.api.inventories.InternalInventory;
 import org.jetbrains.annotations.Nullable;
 
 /** Resource-defined geometry with a bounded synchronized task viewport. */
@@ -47,10 +47,10 @@ public final class LargeWorkstationUI {
     public static final int SNAPSHOT_SIZE = PAGE_SIZE + 2 * SNAPSHOT_PADDING;
     private LargeWorkstationUI() {}
 
-    public record Config(IFluidHandler fluids, IntFunction<CompoundTag> snapshot,
+    public record Config(IFluidTransfer fluids, IntFunction<CompoundTag> snapshot,
         Supplier<HolderLookup.Provider> registries, Consumer<UUID> returnTask,
         Runnable toggleOverclocked, Runnable toggleActiveCooling,
-        Runnable togglePreheating, IItemHandlerModifiable moduleInventory) {}
+        Runnable togglePreheating, InternalInventory moduleInventory) {}
 
     private static final ResourceLocation JSON_LAYOUT =
         new ResourceLocation("neoecoae", "screens/workstation/large");
@@ -196,18 +196,12 @@ public final class LargeWorkstationUI {
         return inventory;
     }
 
-    private static WorkstationFluidGauge fluidGauge(IFluidHandler fluids, int tank, String name) {
+    private static WorkstationFluidGauge fluidGauge(IFluidTransfer fluids, int tank, String name) {
         return new WorkstationFluidGauge(fluids, tank, false, false).withTooltipRole(name);
     }
 
-    private static ItemSlot moduleSlot(IItemHandlerModifiable inventory) {
-        ItemSlot slot = new ItemSlot(new ItemHandlerSlot(inventory, 0) {
-            @Override
-            public int getMaxStackSize(net.minecraft.world.item.ItemStack stack) {
-                // A capacity query must not briefly remove the card and republish the pattern catalog.
-                return Math.min(getMaxStackSize(), stack.getMaxStackSize());
-            }
-        });
+    private static ItemSlot moduleSlot(InternalInventory inventory) {
+        ItemSlot slot = new ItemSlot(new ItemHandlerSlot(inventory, 0));
         slot.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
         return slot;
     }

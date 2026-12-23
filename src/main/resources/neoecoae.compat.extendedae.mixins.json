@@ -7,12 +7,7 @@
   "mixins": [
     "CrystalFixerMixin",
     "ExtendedAeIOPortBlockEntityMixin",
-    "ExtendedAeIOPortMenuMixin",
-    "plus.SuperMatrixBlockEntityMixin",
-    "plus.SuperMatrixClusterMixin",
-    "plus.StrictToolInputMixin",
-    "plus.StrictToolSlotMixin",
-    "plus.SuperMatrixToolThreadMixin"
+    "ExtendedAeIOPortMenuMixin"
   ],
   "client": [],
   "server": [],
@@ -21,6 +16,5 @@
   },
   "mixinextras": {
     "minVersion": "0.5.3"
-  },
-  "refmap": "neoecoae.refmap.json"
+  }
 }

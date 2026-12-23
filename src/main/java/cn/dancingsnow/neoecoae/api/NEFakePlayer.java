@@ -3,7 +3,7 @@ package cn.dancingsnow.neoecoae.api;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.util.FakePlayerFactory;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 
 import java.util.UUID;
 
@@ -15,6 +15,6 @@ public final class NEFakePlayer {
     }
 
     public static Player getFakePlayer(ServerLevel level) {
-        return FakePlayerFactory.get(level, PROFILE);
+        return FakePlayer.get(level, PROFILE);
     }
 }

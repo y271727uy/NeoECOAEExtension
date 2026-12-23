@@ -164,12 +164,6 @@ public class ExecutingCraftingJob extends cn.dancingsnow.neoecoae.api.me.Executi
             waitingFor.insert(entry.getKey(), entry.getLongValue(), Actionable.MODULATE);
             timeTracker.addMaxItems(entry.getLongValue(), entry.getKey().getType());
         }
-        // EAEP's vanilla/quantum mixins do not run on ECO's independent executor.
-        // Use the normal persisted ledger so missing inputs survive reload and follow normal insertion/cancellation.
-        for (var entry : cn.dancingsnow.neoecoae.integration.extendedaeplus.EAEPForcedCrafting.manualMissing(plan)) {
-            waitingFor.insert(entry.getKey(), entry.getLongValue(), Actionable.MODULATE);
-            timeTracker.addMaxItems(entry.getLongValue(), entry.getKey().getType());
-        }
         for (var entry : plan.patternTimes().entrySet()) {
             tasks.computeIfAbsent(entry.getKey(), p -> new TaskProgress()).value += entry.getValue();
             for (var output : entry.getKey().getOutputs()) {
@@ -178,19 +172,8 @@ public class ExecutingCraftingJob extends cn.dancingsnow.neoecoae.api.me.Executi
                 timeTracker.addMaxItems(amount, output.what().getType());
             }
         }
-        // ECO plans already carry base recipes and a verified execution schedule. Only
-        // imported plans need EAEP automatic wrappers converted back to logical crafts.
-        if (executionPlan == null && !exactOrder) {
-            var normalized = cn.dancingsnow.neoecoae.integration.extendedaeplus.ECOExternalPatternNormalization
-                    .normalizeQuantities(plan.patternTimes());
-            tasks.clear();
-            normalized.forEach((pattern, count) -> {
-                var progress = new TaskProgress();
-                if (!count.fitsLong()) progress.setExact(count, count);
-                else progress.value = count.longValueExact();
-                tasks.put(pattern, progress);
-            });
-        }
+        // Imported plans may list patterns that are never crafted; ECO plans carry a verified schedule.
+        if (executionPlan == null && !exactOrder) tasks.values().removeIf(progress -> progress.value <= 0L);
         this.executionPlan = executionPlan;
         if (plan instanceof cn.dancingsnow.neoecoae.grid.crafting.planner.ae2.ECOExactCraftingPlan exact) {
             exactOrder = true;

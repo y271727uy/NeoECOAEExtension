@@ -12,55 +12,8 @@ final class NEMegaExternalCellTypes {
     private NEMegaExternalCellTypes() {
     }
 
-    static Supplier<ECOCellType> air() {
-        return Air.TYPE;
-    }
-
-    static Supplier<ECOCellType> experience() {
-        return Experience.TYPE;
-    }
-
-    static Supplier<ECOCellType> soul() {
-        return Soul.TYPE;
-    }
-
     static Supplier<ECOCellType> mana() {
         return Mana.TYPE;
-    }
-
-    static Supplier<ECOCellType> source() {
-        return Source.TYPE;
-    }
-
-    static Supplier<ECOCellType> matter() {
-        return Matter.TYPE;
-    }
-
-    static Supplier<ECOCellType> stress() {
-        return Stress.TYPE;
-    }
-
-    static Supplier<ECOCellType> data() {
-        return Data.TYPE;
-    }
-
-    private static NECellTypeEntry register(String id, int color) {
-        return REGISTRATE.cellType(id)
-            .desc(Component.translatable("cell_type.neoecoae." + id).withStyle(style -> style.withColor(color)))
-            .typeCount(1)
-            .register();
-    }
-
-    private static final class Air {
-        private static final NECellTypeEntry TYPE = register("mega_air", 0x61c8e8);
-    }
-
-    private static final class Experience {
-        private static final NECellTypeEntry TYPE = register("mega_experience", 0x74d56d);
-    }
-
-    private static final class Soul {
-        private static final NECellTypeEntry TYPE = register("mega_soul", 0xa56acb);
     }
 
     private static final class Mana {
@@ -68,29 +21,6 @@ final class NEMegaExternalCellTypes {
         private static final NECellTypeEntry TYPE = REGISTRATE.cellType("mega_mana")
             .desc(Component.translatable("cell_type.neoecoae.mega_mana").withStyle(style -> style.withColor(0x50c878)))
             .typeCount(1)
-            .register();
-    }
-
-    private static final class Source {
-        private static final NECellTypeEntry TYPE = register("mega_source", 0x9d60d1);
-    }
-
-    private static final class Matter {
-        private static final NECellTypeEntry TYPE = REGISTRATE.cellType("mega_matter")
-            .desc(Component.translatable("cell_type.neoecoae.mega_matter").withStyle(style -> style.withColor(0x72E567)))
-            .typeCount(3)
-            .register();
-    }
-
-    private static final class Stress {
-        private static final NECellTypeEntry TYPE = register("mega_stress", 0xEFC700);
-    }
-
-    private static final class Data {
-
-        private static final NECellTypeEntry TYPE = REGISTRATE.cellType("mega_data")
-            .desc(Component.translatable("cell_type.neoecoae.mega_data").withStyle(style -> style.withColor(0x15BFAE)))
-            .typeCount(4)
             .register();
     }
 }

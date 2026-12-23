@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /** Includes network-scoped crafting pins in the terminal pinned row without leaking across ME networks. */
-@Mixin(value = Repo.class, remap = false)
+@Mixin(value = Repo.class)
 public abstract class RepoPinnedKeysMixin {
     @Shadow
     @Final

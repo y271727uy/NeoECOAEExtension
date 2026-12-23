@@ -16,8 +16,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.loading.FMLEnvironment;
 
 public class ECOMachineCasing<C extends NECluster<C>> extends NEBlock<ECOMachineCasingBlockEntity<C>> {
 
@@ -72,7 +70,7 @@ public class ECOMachineCasing<C extends NECluster<C>> extends NEBlock<ECOMachine
     }
 
     private boolean shouldRenderClassicStorageCasing(BlockState state) {
-        return FMLEnvironment.dist == Dist.CLIENT
+        return cn.dancingsnow.neoecoae.platform.NEPlatform.isClient()
             && BuiltInRegistries.BLOCK.getKey(this).equals(NeoECOAE.id("storage_casing"))
             && state.getValue(CLASSIC_VISIBLE)
             && ClassicPackDetector.isActive();

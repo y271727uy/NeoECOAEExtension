@@ -1,6 +1,6 @@
 package cn.dancingsnow.neoecoae.client.rendering;
 
-import cn.dancingsnow.neoecoae.NeoECOAE;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -22,17 +22,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 
 /**
  * Client-only, time-limited see-through outlines for blocks located from a GUI (e.g. pattern providers found via
  * "locate pattern"). Highlights are filtered by dimension, drawn
  * steadily through all terrain at any distance, and kept until they expire.
  */
-@EventBusSubscriber(modid = NeoECOAE.MOD_ID, value = Dist.CLIENT)
+
 public final class BlockHighlightRenderer {
     private static final long DURATION_MS = 15_000L;
     private static final List<Highlight> HIGHLIGHTS = new ArrayList<>();
@@ -60,9 +58,12 @@ public final class BlockHighlightRenderer {
         HIGHLIGHTS.clear();
     }
 
-    @SubscribeEvent
-    public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || HIGHLIGHTS.isEmpty()) return;
+    public static void register() {
+        WorldRenderEvents.END.register(BlockHighlightRenderer::onRenderLevel);
+    }
+
+    private static void onRenderLevel(WorldRenderContext context) {
+        if (HIGHLIGHTS.isEmpty()) return;
         var minecraft = Minecraft.getInstance();
         var level = minecraft.level;
         if (level == null) {
@@ -74,7 +75,7 @@ public final class BlockHighlightRenderer {
         if (HIGHLIGHTS.isEmpty()) return;
 
         ResourceLocation dimension = level.dimension().location();
-        var camera = event.getCamera();
+        var camera = context.camera();
         Vec3 cameraPos = camera.getPosition();
         // Keep every box inside the projection's far plane: a box farther than this is drawn scaled toward the
         // camera along the same ray, which looks identical on screen, so highlights are visible map-wide.
@@ -104,7 +105,7 @@ public final class BlockHighlightRenderer {
         modelView.pushPose();
         modelView.setIdentity();
         RenderSystem.applyModelViewMatrix();
-        RenderSystem.setProjectionMatrix(event.getProjectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
+        RenderSystem.setProjectionMatrix(context.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
         // The lines shader applies fog; push it out so distant boxes stay fully bright.
         float fogStart = RenderSystem.getShaderFogStart();
         float fogEnd = RenderSystem.getShaderFogEnd();

@@ -20,12 +20,7 @@ public class BuddingEnergizedCrystalBlock extends AEBaseBlock {
     private static final Direction[] DIRECTIONS = Direction.values();
 
     public BuddingEnergizedCrystalBlock(Properties props) {
-        super(props);
-    }
-
-    @Override
-    public PushReaction getPistonPushReaction(BlockState state) {
-        return PushReaction.DESTROY;
+        super(props.pushReaction(PushReaction.DESTROY));
     }
 
     public static boolean canClusterGrowAtState(BlockState state) {

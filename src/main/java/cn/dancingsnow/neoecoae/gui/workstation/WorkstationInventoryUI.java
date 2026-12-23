@@ -19,7 +19,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.IItemHandlerModifiable;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -96,7 +96,7 @@ final class WorkstationInventoryUI {
         };
     }
 
-    private record NetworkToolItemHandler(NetworkToolMenuHost networkTool) implements IItemHandlerModifiable {
+    private record NetworkToolItemHandler(NetworkToolMenuHost networkTool) implements InternalInventory {
         private InternalInventory inventory() {
             Integer slot = networkTool.getSlot();
             if (slot == null) return networkTool.getInventory();
@@ -109,7 +109,7 @@ final class WorkstationInventoryUI {
         }
 
         @Override
-        public int getSlots() {
+        public int size() {
             return 9;
         }
 
@@ -119,7 +119,7 @@ final class WorkstationInventoryUI {
         }
 
         @Override
-        public void setStackInSlot(int slot, @NotNull ItemStack stack) {
+        public void setItemDirect(int slot, @NotNull ItemStack stack) {
             var inventory = inventory();
             if (inventory.size() == 9 && (stack.isEmpty() || inventory.isItemValid(slot, stack))) {
                 inventory.setItemDirect(slot, stack);

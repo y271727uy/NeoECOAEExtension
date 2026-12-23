@@ -261,7 +261,7 @@ public final class ECOBulkStorageCell extends ECOStorageCell implements IECOBulk
     private PlannerAmount insertQuantity(AEKey what, PlannerAmount amount, Actionable mode, IActionSource source) {
         refreshUnresolved();
         if (amount.signum() <= 0 || !(what instanceof AEItemKey item) || !canStoreKeyInsideStorageCell(what)) return PlannerAmount.ZERO;
-        if (item.getReadOnlyStack().getItem() instanceof cn.dancingsnow.neoecoae.items.ECOStorageCellItem) {
+        if (item.getItem() instanceof cn.dancingsnow.neoecoae.items.ECOStorageCellItem) {
             var nested = cn.dancingsnow.neoecoae.items.ECOStorageCellItem.getCellInventory(item.toStack());
             if (nested != null && !nested.canFitInsideCell()) return PlannerAmount.ZERO;
         }

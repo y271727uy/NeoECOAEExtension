@@ -16,11 +16,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModContainer;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -30,21 +26,13 @@ public class NERegistrate extends AbstractRegistrate<NERegistrate> {
     private static final Logger logger = LogManager.getLogger(NERegistrate.class);
 
     public static NERegistrate create(String modid) {
-        NERegistrate registrate = new NERegistrate(modid);
-        registrate.registerEventListeners(FMLJavaModLoadingContext.get().getModEventBus());
-        return registrate;
+        return new NERegistrate(modid);
     }
 
     protected NERegistrate(String modid) {
         super(modid);
     }
 
-    @Override
-    public NERegistrate registerEventListeners(IEventBus bus) {
-        super.registerEventListeners(bus);
-        bus.addListener(this::onCommonSetup);
-        return self();
-    }
 
     public <T extends NEBlockEntity<C, T>, C extends NECluster<C>> NEBlockEntityBuilder<T, NERegistrate> blockEntityClusterElement(
         String name,
@@ -88,7 +76,7 @@ public class NERegistrate extends AbstractRegistrate<NERegistrate> {
     }
 
     public NERegistrate defaultCreativeTab(RegistryEntry<CreativeModeTab> tab) {
-        defaultCreativeTab(tab.getKey());
+        defaultCreativeTab(ResourceKey.create(Registries.CREATIVE_MODE_TAB, tab.getId()));
         return self();
     }
 
@@ -108,11 +96,14 @@ public class NERegistrate extends AbstractRegistrate<NERegistrate> {
         return this.entry(name, callback -> NECellTypeBuilder.create(this, parent, name, callback));
     }
 
-    public void onCommonSetup(FMLCommonSetupEvent event) {
+    /** Registers every declared entry, then links our block entity types to their blocks. */
+    @Override
+    public void register() {
+        super.register();
         for (RegistryEntry<BlockEntityType<?>> entry : getAll(Registries.BLOCK_ENTITY_TYPE)) {
             //noinspection rawtypes
             if (entry instanceof NEBlockEntityEntry entityEntry) {
-                entityEntry.onCommonSetup(event);
+                entityEntry.link();
             }
         }
     }

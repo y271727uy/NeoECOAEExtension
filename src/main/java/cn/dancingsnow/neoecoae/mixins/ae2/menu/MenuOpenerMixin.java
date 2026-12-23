@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Every AE2 crafting status request passes here; a working ECO host shows only the ECO page instead. */
-@Mixin(value = MenuOpener.class, remap = false)
+@Mixin(value = MenuOpener.class)
 public abstract class MenuOpenerMixin {
     @Inject(
         method = "open(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/world/entity/player/Player;Lappeng/menu/locator/MenuLocator;Z)Z",

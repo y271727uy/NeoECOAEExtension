@@ -6,20 +6,21 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import java.util.Objects;
 
-public record SizedFluidIngredient(FluidIngredient ingredient, int amount) {
+/** @param amount droplets */
+public record SizedFluidIngredient(FluidIngredient ingredient, long amount) {
     public SizedFluidIngredient {
         Objects.requireNonNull(ingredient);
         if (amount <= 0) throw new IllegalArgumentException("Fluid ingredient amount must be positive");
     }
 
-    public static SizedFluidIngredient of(Fluid fluid, int amount) {
+    public static SizedFluidIngredient of(Fluid fluid, long amount) {
         return new SizedFluidIngredient(FluidIngredient.of(fluid), amount);
     }
 
-    public static SizedFluidIngredient of(TagKey<Fluid> tag, int amount) {
+    public static SizedFluidIngredient of(TagKey<Fluid> tag, long amount) {
         return new SizedFluidIngredient(FluidIngredient.of(tag), amount);
     }
 
@@ -42,7 +43,7 @@ public record SizedFluidIngredient(FluidIngredient ingredient, int amount) {
         JsonObject predicate = json.deepCopy();
         predicate.remove("amount");
         return new SizedFluidIngredient(FluidIngredient.fromJson(predicate.has("ingredient") ? predicate.get("ingredient") : predicate),
-            GsonHelper.getAsInt(json, "amount", 1));
+            GsonHelper.getAsLong(json, "amount", 1));
     }
 
     public JsonObject toJson() {
@@ -55,10 +56,10 @@ public record SizedFluidIngredient(FluidIngredient ingredient, int amount) {
 
     public void write(FriendlyByteBuf buffer) {
         ingredient.write(buffer);
-        buffer.writeVarInt(amount);
+        buffer.writeVarLong(amount);
     }
 
     public static SizedFluidIngredient read(FriendlyByteBuf buffer) {
-        return new SizedFluidIngredient(FluidIngredient.read(buffer), buffer.readVarInt());
+        return new SizedFluidIngredient(FluidIngredient.read(buffer), buffer.readVarLong());
     }
 }

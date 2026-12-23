@@ -89,7 +89,7 @@ public final class ECOCpuInventoryReturn {
                     long current = inventory.list.get(key);
                     if (accepted > current) throw new IllegalStateException("Transfer exceeds retained inventory");
                     changed = true;
-                    if (accepted == current) inventory.list.remove(key); else inventory.list.set(key, current - accepted);
+                    inventory.list.set(key, current - accepted);
                     host.postChange(key);
                 }
             }

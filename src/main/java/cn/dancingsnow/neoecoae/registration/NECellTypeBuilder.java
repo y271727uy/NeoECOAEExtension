@@ -6,7 +6,7 @@ import com.tterrag.registrate.AbstractRegistrate;
 import com.tterrag.registrate.builders.AbstractBuilder;
 import com.tterrag.registrate.builders.BuilderCallback;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.registries.RegistryObject;
+import com.tterrag.registrate.fabric.RegistryObject;
 
 public class NECellTypeBuilder<P> extends AbstractBuilder<ECOCellType, ECOCellType, P, NECellTypeBuilder<P>> {
 

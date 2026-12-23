@@ -177,9 +177,7 @@ public final class ECOCraftingOutputDelivery {
         PlannerAmount quantity = PlannerAmount.of(amount);
         if (quantity.fitsLong() || !current.exactOrder
                 || !(current.waitingFor instanceof cn.dancingsnow.neoecoae.api.me.bigorder.ECOExactInventory waiting)
-                || waiting.quantity(key).fitsLong()
-                || cn.dancingsnow.neoecoae.integration.thunderbolt.ECOOverloadCpuAccountingBridge
-                        .strictMatch(host, key, Long.MAX_VALUE, Long.MAX_VALUE) != Long.MAX_VALUE) {
+                || waiting.quantity(key).fitsLong()) {
             return java.math.BigInteger.valueOf(insertForJob(jobId, key, quantity.longValueSaturated(), mode));
         }
         if (mode == Actionable.SIMULATE) return amount;

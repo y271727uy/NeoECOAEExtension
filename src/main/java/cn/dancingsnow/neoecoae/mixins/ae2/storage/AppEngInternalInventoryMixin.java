@@ -8,7 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.INBTSerializable;
+
 import org.jetbrains.annotations.UnknownNullability;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Final;
@@ -21,9 +21,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.ArrayList;
 import java.util.List;
 
-@Mixin(value = AppEngInternalInventory.class, remap = false)
+@Mixin(value = AppEngInternalInventory.class)
 public abstract class AppEngInternalInventoryMixin
-        implements INBTSerializable<CompoundTag>, ITagSerializable<CompoundTag>, IContentChangeAware {
+        implements ITagSerializable<CompoundTag>, IContentChangeAware {
     @Unique
     private Runnable neoECOAEExtension$onContentsChanged;
 

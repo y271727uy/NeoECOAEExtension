@@ -35,6 +35,7 @@ import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.AxeItem;
@@ -49,8 +50,7 @@ import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.fml.ModList;
+import cn.dancingsnow.neoecoae.platform.NEConventionTags;
 
 import java.util.List;
 
@@ -107,7 +107,7 @@ public class NEItems {
             case "extendedae" -> "expatternprovider";
             default -> variant;
         };
-        if (requiredMod != null && !ModList.get().isLoaded(requiredMod)) {
+        if (requiredMod != null && !cn.dancingsnow.neoecoae.platform.NEPlatform.isLoaded(requiredMod)) {
             return null;
         }
         return REGISTRATE.item(id, Upgrades::createUpgradeCardItem)
@@ -484,9 +484,9 @@ public class NEItems {
 
     public static final ItemEntry<MaterialItem> IRON_DUST = REGISTRATE
         .item("iron_dust", MaterialItem::new)
-        .tag(NETags.Items.IRON_DUST, Tags.Items.DUSTS)
+        .tag(NETags.Items.IRON_DUST, NEConventionTags.Items.DUSTS)
         .recipe((ctx, prov) -> {
-            InscriberRecipeBuilder.inscribe(Tags.Items.INGOTS_IRON, ctx.get(), 1)
+            InscriberRecipeBuilder.inscribe(NEConventionTags.Items.INGOTS_IRON, ctx.get(), 1)
                 .save(prov, NeoECOAE.id("inscriber/iron_dust"));
         })
         .register();
@@ -499,12 +499,12 @@ public class NEItems {
                 .unlockedBy("has_raw_aluminum_block", RegistrateRecipeProvider.has(NETags.Items.RAW_ALUMINUM_STORAGE_BLOCK))
                 .save(prov);
         })
-        .tag(NETags.Items.ALUMINUM_RAW, Tags.Items.RAW_MATERIALS)
+        .tag(NETags.Items.ALUMINUM_RAW, NEConventionTags.Items.RAW_MATERIALS)
         .register();
 
     public static final ItemEntry<MaterialItem> ALUMINUM_INGOT = REGISTRATE
         .item("aluminum_ingot", MaterialItem::new)
-        .tag(NETags.Items.ALUMINUM_INGOT, Tags.Items.INGOTS, AETags.METAL_INGOTS)
+        .tag(NETags.Items.ALUMINUM_INGOT, NEConventionTags.Items.INGOTS, AETags.METAL_INGOTS)
         .recipe((ctx, prov) -> {
             prov.smelting(DataIngredient.tag(NETags.Items.ALUMINUM_ORE), RecipeCategory.MISC, ctx, 0.8f);
             prov.smelting(DataIngredient.tag(NETags.Items.ALUMINUM_RAW), RecipeCategory.MISC, ctx, 0.8f);
@@ -522,7 +522,7 @@ public class NEItems {
 
     public static final ItemEntry<MaterialItem> ALUMINUM_DUST = REGISTRATE
         .item("aluminum_dust", MaterialItem::new)
-        .tag(NETags.Items.ALUMINUM_DUST, Tags.Items.DUSTS)
+        .tag(NETags.Items.ALUMINUM_DUST, NEConventionTags.Items.DUSTS)
         .recipe((ctx, prov) -> {
             InscriberRecipeBuilder.inscribe(NETags.Items.ALUMINUM_INGOT, ctx.get(), 1)
                 .save(prov, NeoECOAE.id("inscriber/aluminum_dust"));
@@ -537,7 +537,7 @@ public class NEItems {
                 .unlockedBy("has_raw_tungsten_block", RegistrateRecipeProvider.has(NETags.Items.RAW_TUNGSTEN_STORAGE_BLOCK))
                 .save(prov);
         })
-        .tag(NETags.Items.TUNGSTEN_RAW, Tags.Items.RAW_MATERIALS)
+        .tag(NETags.Items.TUNGSTEN_RAW, NEConventionTags.Items.RAW_MATERIALS)
         .register();
 
     public static final ItemEntry<MaterialItem> TUNGSTEN_INGOT = REGISTRATE
@@ -555,12 +555,12 @@ public class NEItems {
                 .unlockedBy("has_tungsten_block", RegistrateRecipeProvider.has(NETags.Items.TUNGSTEN_STORAGE_BLOCK))
                 .save(prov);
         })
-        .tag(NETags.Items.TUNGSTEN_INGOT, Tags.Items.INGOTS, AETags.METAL_INGOTS)
+        .tag(NETags.Items.TUNGSTEN_INGOT, NEConventionTags.Items.INGOTS, AETags.METAL_INGOTS)
         .register();
 
     public static final ItemEntry<MaterialItem> TUNGSTEN_DUST = REGISTRATE
         .item("tungsten_dust", MaterialItem::new)
-        .tag(NETags.Items.TUNGSTEN_DUST, Tags.Items.DUSTS)
+        .tag(NETags.Items.TUNGSTEN_DUST, NEConventionTags.Items.DUSTS)
         .recipe((ctx, prov) -> {
             InscriberRecipeBuilder.inscribe(NETags.Items.TUNGSTEN_INGOT, ctx.get(), 1)
                 .save(prov, NeoECOAE.id("inscriber/tungsten_dust"));
@@ -569,7 +569,7 @@ public class NEItems {
 
     public static final ItemEntry<MaterialItem> ALUMINUM_ALLOY_INGOT = REGISTRATE
         .item("aluminum_alloy_ingot", MaterialItem::new)
-        .tag(NETags.Items.ALUMINUM_ALLOY_INGOT, Tags.Items.INGOTS, AETags.METAL_INGOTS)
+        .tag(NETags.Items.ALUMINUM_ALLOY_INGOT, NEConventionTags.Items.INGOTS, AETags.METAL_INGOTS)
         .recipe((ctx, prov) -> {
             ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ctx.get(), 9)
                 .requires(NETags.Items.ALUMINUM_ALLOY_STORAGE_BLOCK)
@@ -597,12 +597,12 @@ public class NEItems {
             InscriberRecipeBuilder.inscribe(NETags.Items.ALUMINUM_ALLOY_INGOT, ctx.get(), 1)
                 .save(prov, NeoECOAE.id("inscriber/aluminum_alloy_dust"));
         })
-        .tag(NETags.Items.ALUMINUM_ALLOY_DUST, Tags.Items.DUSTS)
+        .tag(NETags.Items.ALUMINUM_ALLOY_DUST, NEConventionTags.Items.DUSTS)
         .register();
 
     public static final ItemEntry<MaterialItem> BLACK_TUNGSTEN_ALLOY_INGOT = REGISTRATE
         .item("black_tungsten_alloy_ingot", MaterialItem::new)
-        .tag(NETags.Items.BLACK_TUNGSTEN_ALLOY_INGOT, Tags.Items.INGOTS, AETags.METAL_INGOTS)
+        .tag(NETags.Items.BLACK_TUNGSTEN_ALLOY_INGOT, NEConventionTags.Items.INGOTS, AETags.METAL_INGOTS)
         .recipe((ctx, prov) -> {
             ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ctx.get(), 9)
                 .requires(NETags.Items.BLACK_TUNGSTEN_ALLOY_STORAGE_BLOCK)
@@ -630,7 +630,7 @@ public class NEItems {
             InscriberRecipeBuilder.inscribe(NETags.Items.BLACK_TUNGSTEN_ALLOY_INGOT, ctx.get(), 1)
                 .save(prov, NeoECOAE.id("inscriber/black_tungsten_alloy_dust"));
         })
-        .tag(NETags.Items.BLACK_TUNGSTEN_ALLOY_DUST, Tags.Items.DUSTS)
+        .tag(NETags.Items.BLACK_TUNGSTEN_ALLOY_DUST, NEConventionTags.Items.DUSTS)
         .register();
 
     public static final ItemEntry<MaterialItem> ENERGIZED_CRYSTAL = REGISTRATE
@@ -641,7 +641,7 @@ public class NEItems {
                 .unlockedBy("has_energized_crystal_block", RegistrateRecipeProvider.has(NETags.Items.ENERGIZED_CRYSTAL_BLOCK))
                 .save(prov);
         })
-        .tag(NETags.Items.ENERGIZED_CRYSTAL, Tags.Items.GEMS)
+        .tag(NETags.Items.ENERGIZED_CRYSTAL, NEConventionTags.Items.GEMS)
         .register();
 
     public static final ItemEntry<MaterialItem> ENERGIZED_CRYSTAL_DUST = REGISTRATE
@@ -650,7 +650,7 @@ public class NEItems {
             InscriberRecipeBuilder.inscribe(NETags.Items.ENERGIZED_CRYSTAL, ctx.get(), 1)
                 .save(prov, NeoECOAE.id("inscriber/energized_crystal_dust"));
         })
-        .tag(NETags.Items.ENERGIZED_CRYSTAL_DUST, Tags.Items.DUSTS)
+        .tag(NETags.Items.ENERGIZED_CRYSTAL_DUST, NEConventionTags.Items.DUSTS)
         .register();
 
     public static final ItemEntry<MaterialItem> ENERGIZED_FLUIX_CRYSTAL = REGISTRATE
@@ -671,7 +671,7 @@ public class NEItems {
                 Ingredient.of(ConventionTags.FLUIX_CRYSTAL)
             );
         })
-        .tag(NETags.Items.ENERGIZED_FLUIX_CRYSTAL, Tags.Items.GEMS)
+        .tag(NETags.Items.ENERGIZED_FLUIX_CRYSTAL, NEConventionTags.Items.GEMS)
         .register();
 
     public static final ItemEntry<MaterialItem> ENERGIZED_FLUIX_CRYSTAL_DUST = REGISTRATE
@@ -680,7 +680,7 @@ public class NEItems {
             InscriberRecipeBuilder.inscribe(NETags.Items.ENERGIZED_FLUIX_CRYSTAL, ctx.get(), 1)
                 .save(prov, NeoECOAE.id("inscriber/energized_fluix_crystal_dust"));
         })
-        .tag(NETags.Items.ENERGIZED_FLUIX_CRYSTAL_DUST, Tags.Items.DUSTS)
+        .tag(NETags.Items.ENERGIZED_FLUIX_CRYSTAL_DUST, NEConventionTags.Items.DUSTS)
         .register();
 
     public static final ItemEntry<MaterialItem> CRYSTAL_INGOT = REGISTRATE
@@ -702,7 +702,7 @@ public class NEItems {
                 .require(ConventionTags.FLUIX_DUST, 4)
                 .require(NETags.Items.ENERGIZED_CRYSTAL_DUST, 4)
                 .require(NETags.Items.CRYSTAL_INGOT_BASE, 4)
-                .requireFluid(FluidTags.LAVA, 2000)
+                .requireFluid(FluidTags.LAVA, 2 * FluidConstants.BUCKET)
                 .itemOutput(ctx.get(), 4)
                 .energy(200000)
                 .save(prov, ctx.getId().withPrefix("integrated_working_station/"));
@@ -742,7 +742,7 @@ public class NEItems {
                 .require(NETags.Items.ALUMINUM_DUST, 4)
                 .require(ConventionTags.SILICON, 4)
                 .require(NETags.Items.SUPERCONDUCTIVE_INGOT_BASE, 4)
-                .requireFluid(FluidTags.LAVA, 2000)
+                .requireFluid(FluidTags.LAVA, 2 * FluidConstants.BUCKET)
                 .itemOutput(ctx.get(), 4)
                 .energy(200000)
                 .save(prov, ctx.getId().withPrefix("integrated_working_station/"));
@@ -795,7 +795,7 @@ public class NEItems {
                 .define('D', AEItems.LOGIC_PROCESSOR_PRESS)
                 .unlockedBy("has_energized_superconductive_ingot", RegistrateRecipeProvider.has(NEItems.ENERGIZED_SUPERCONDUCTIVE_INGOT))
                 .save(prov);
-            InscriberRecipeBuilder.inscribe(Tags.Items.STORAGE_BLOCKS_IRON, ctx.get(), 1)
+            InscriberRecipeBuilder.inscribe(Items.IRON_BLOCK, ctx.get(), 1)
                 .setMode(InscriberProcessType.INSCRIBE)
                 .setTop(Ingredient.of(ctx.get()))
                 .save(prov, NeoECOAE.id("inscriber/superconducting_processor_press"));
@@ -905,10 +905,10 @@ public class NEItems {
                 .pattern("B B")
                 .pattern("CCC")
                 .define('A', NEItems.CRYSTAL_MATRIX)
-                .define('B', Tags.Items.DUSTS_REDSTONE)
+                .define('B', NEConventionTags.Items.DUSTS_REDSTONE)
                 .define('C', NETags.Items.ALUMINUM_INGOT)
                 .unlockedBy("has_crystal_matrix", RegistrateRecipeProvider.has(NEItems.CRYSTAL_MATRIX))
-                .unlockedBy("has_redstone", RegistrateRecipeProvider.has(Tags.Items.DUSTS_REDSTONE))
+                .unlockedBy("has_redstone", RegistrateRecipeProvider.has(NEConventionTags.Items.DUSTS_REDSTONE))
                 .unlockedBy("has_aluminum", RegistrateRecipeProvider.has(NETags.Items.ALUMINUM_INGOT))
                 .save(prov);
         })
@@ -924,10 +924,10 @@ public class NEItems {
                 .pattern("B B")
                 .pattern("CCC")
                 .define('A', NEItems.CRYSTAL_MATRIX)
-                .define('B', Tags.Items.DUSTS_REDSTONE)
+                .define('B', NEConventionTags.Items.DUSTS_REDSTONE)
                 .define('C', NETags.Items.ALUMINUM_ALLOY_INGOT)
                 .unlockedBy("has_crystal_matrix", RegistrateRecipeProvider.has(NEItems.CRYSTAL_MATRIX))
-                .unlockedBy("has_redstone", RegistrateRecipeProvider.has(Tags.Items.DUSTS_REDSTONE))
+                .unlockedBy("has_redstone", RegistrateRecipeProvider.has(NEConventionTags.Items.DUSTS_REDSTONE))
                 .unlockedBy("has_aluminum_allot", RegistrateRecipeProvider.has(NETags.Items.ALUMINUM_ALLOY_INGOT))
                 .save(prov);
         })
@@ -1024,7 +1024,7 @@ public class NEItems {
         REGISTRATE.item("eco_bulk_conversion_pattern", MaterialItem::new)
             .lang("ECO Bulk Conversion")
             .model((ctx, prov) -> prov.generated(ctx::get, prov.mcLoc("item/paper")))
-            .removeTab(NECreativeTabs.ECO.getKey())
+            .removeTab(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.CREATIVE_MODE_TAB, NECreativeTabs.ECO.getId()))
             .register();
 
     public static final ItemEntry<ECOInfiniteResourceCellItem> ECO_INFINITE_SAND_CELL = REGISTRATE

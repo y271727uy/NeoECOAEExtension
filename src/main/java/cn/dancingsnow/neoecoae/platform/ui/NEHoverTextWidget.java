@@ -3,8 +3,8 @@ package cn.dancingsnow.neoecoae.platform.ui;
 import com.lowdragmc.lowdraglib.gui.texture.TextTexture;
 import com.lowdragmc.lowdraglib.gui.widget.Widget;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 
 /** LDLib2 HOVER_ROLL semantics using LDLib1's real hover-only ROLL renderer. */
 public final class NEHoverTextWidget extends Widget {
@@ -17,7 +17,7 @@ public final class NEHoverTextWidget extends Widget {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
+    @Environment(EnvType.CLIENT)
     public void drawInBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         if (texture == null) {
             texture = new TextTexture(translationKey).setType(TextTexture.TextType.ROLL).setSupplier(() -> translationKey);

@@ -9,7 +9,8 @@ import cn.dancingsnow.neoecoae.recipe.LargeWorkstationRecipes;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
-import mezz.jei.api.forge.ForgeTypes;
+import cn.dancingsnow.neoecoae.integration.jei.JeiFluids;
+import mezz.jei.api.fabric.constants.FabricTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -45,7 +46,7 @@ public final class LargeWorkingStationCategory implements IRecipeCategory<LargeW
         int slot = 0;
         for (var fluid : recipe.additionalFluidInputs()) {
             builder.addInputSlot(LargeWorkstationRecipeDisplay.slotX(slot), LargeWorkstationRecipeDisplay.slotY(recipe, slot))
-                .addIngredients(ForgeTypes.FLUID_STACK, Arrays.asList(fluid.getFluids()));
+                .addIngredients(FabricTypes.FLUID_STACK, JeiFluids.of(fluid.getFluids()));
             slot++;
         }
         for (var extra : recipe.extraInputs()) {
@@ -65,8 +66,8 @@ public final class LargeWorkingStationCategory implements IRecipeCategory<LargeW
                 LargeWorkstationRecipeDisplay.outputY(recipe) + slot / 9 * 18);
             slot++;
             if (output.what() instanceof AEItemKey item) outputSlot.addItemStack(item.toStack(Math.toIntExact(output.amount())));
-            else if (output.what() instanceof AEFluidKey fluid) outputSlot.addIngredients(ForgeTypes.FLUID_STACK,
-                java.util.List.of(fluid.toStack(Math.toIntExact(output.amount()))));
+            else if (output.what() instanceof AEFluidKey fluid) outputSlot.addIngredients(FabricTypes.FLUID_STACK,
+                JeiFluids.of(cn.dancingsnow.neoecoae.platform.nbt.NEStacks.fluid(fluid, output.amount())));
             else outputSlot.addItemStack(GenericStack.wrapInItemStack(output.what(), output.amount()));
             WorkstationItemStackRenderer.configure(outputSlot);
         }

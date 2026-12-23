@@ -78,9 +78,9 @@ public final class ECOBulkConversionPattern implements IPatternDetails {
     public static final IPatternDetailsDecoder DECODER = new IPatternDetailsDecoder() {
         @Override public boolean isEncodedPattern(ItemStack stack) { return stack.is(NEItems.ECO_BULK_PATTERN.get()); }
         @Override public @Nullable IPatternDetails decodePattern(AEItemKey key, Level level) {
-            if (key == null || !isEncodedPattern(key.getReadOnlyStack())) return null;
+            if (key == null || key.getItem() != NEItems.ECO_BULK_PATTERN.get()) return null;
             try {
-                return decode(NEItemData.copy(key.getReadOnlyStack()));
+                return decode(NEItemData.copy(key.toStack()));
             } catch (RuntimeException invalid) { return null; }
         }
         @Override public @Nullable IPatternDetails decodePattern(ItemStack stack, Level level, boolean tryRecovery) {

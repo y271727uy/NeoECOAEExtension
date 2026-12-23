@@ -32,7 +32,6 @@ import cn.dancingsnow.neoecoae.api.me.diagnostics.ECOProcessingTargetProvider;
 import cn.dancingsnow.neoecoae.api.me.provider.ECOBatchDispatchContext;
 import cn.dancingsnow.neoecoae.api.me.provider.ECOFastPathDispatchProvider;
 import cn.dancingsnow.neoecoae.api.me.provider.ECOJobAwareCraftingProvider;
-import cn.dancingsnow.neoecoae.integration.thunderbolt.ECOThunderboltBatchBridge;
 import cn.dancingsnow.neoecoae.config.NEConfig;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.fastpath.ECOBatchCraftingRequest;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.fastpath.ECOExtractedPatternExecution;
@@ -71,7 +70,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.items.IItemHandlerModifiable;
+
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -112,7 +111,7 @@ public class ECOCraftingPatternBusBlockEntity extends cn.dancingsnow.neoecoae.bl
     private final Object2ObjectLinkedOpenHashMap<UUID, FastpathSubmission> externalFastpathSubmissions =
         new Object2ObjectLinkedOpenHashMap<>(64);
     private final ECOCraftingPatternBusPublisher publisher;
-    public final IItemHandlerModifiable itemHandler;
+    public final InternalInventory itemHandler;
     @Persisted
     @DescSynced
     private int activePages = NEConfig.getCraftingPatternBusPages();
@@ -168,7 +167,7 @@ public class ECOCraftingPatternBusBlockEntity extends cn.dancingsnow.neoecoae.bl
         if (rejection != RejectionReason.NONE) return rejectedCapability(rejection);
         var pattern = findExternalPattern(request);
         if (pattern == null
-            || !ECOThunderboltBatchBridge.fastPathEligible(this, pattern)) {
+            || !ECOPatternBusFastPath.eligible(this, pattern)) {
             return rejectedCapability(RejectionReason.UNSUPPORTED_PROCESSING);
         }
         long accepted = Math.min(request.requestedAmount(), Math.max(0, getAvailableThreadSlots()));
@@ -196,8 +195,8 @@ public class ECOCraftingPatternBusBlockEntity extends cn.dancingsnow.neoecoae.bl
                 for (var stack : slot) counter.add(stack.what(), stack.amount());
                 return counter;
             }).toArray(KeyCounter[]::new);
-            long leftover = ECOThunderboltBatchBridge
-                .drainFastPath(this, pattern, inputs, capability.acceptedAmount(), getLevel(), null);
+            long leftover = ECOPatternBusFastPath
+                .drain(this, pattern, inputs, capability.acceptedAmount(), getLevel(), null);
             if (leftover < 0L || leftover > capability.acceptedAmount()) leftover = capability.acceptedAmount();
             long amount = capability.acceptedAmount() - leftover;
             long unaccepted = request.requestedAmount() - amount;
@@ -537,7 +536,7 @@ public class ECOCraftingPatternBusBlockEntity extends cn.dancingsnow.neoecoae.bl
         this.dispatcher = new ECOCraftingPatternBusDispatcher(this);
         this.publisher = new ECOCraftingPatternBusPublisher(this);
         this.inventory.setFilter(new AEEncodedPatternFilter());
-        this.itemHandler = (IItemHandlerModifiable) effectiveInventory.toItemHandler();
+        this.itemHandler = effectiveInventory;
         this.getMainNode().addService(ICraftingProvider.class, this)
             .addService(IECOPatternStorage.class, this);
     }

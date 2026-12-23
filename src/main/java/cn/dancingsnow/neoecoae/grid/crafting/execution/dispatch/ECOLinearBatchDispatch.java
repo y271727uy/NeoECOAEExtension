@@ -21,8 +21,6 @@ import cn.dancingsnow.neoecoae.grid.crafting.execution.batch.provider.ECOBatchAd
 import cn.dancingsnow.neoecoae.grid.crafting.execution.batch.provider.ECOBatchProvider;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.fastpath.ECOBatchCraftingHelper;
-import cn.dancingsnow.neoecoae.integration.thunderbolt.ECOOverloadCpuAccountingBridge;
-import cn.dancingsnow.neoecoae.integration.thunderbolt.ECOOverloadCpuAccountingBridge.Registration;
 import cn.dancingsnow.neoecoae.grid.crafting.amount.PlannerAmount;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import java.util.Map;
@@ -50,17 +48,6 @@ final class ECOLinearBatchDispatch {
         this.owner = owner;
         this.energy = energy;
         this.accounting = accounting;
-    }
-
-    Registration prepareOverload(ECOCraftingDispatchRequest request) {
-        var job = request.job();
-        return ECOOverloadCpuAccountingBridge.prepare(
-                owner,
-                request.pattern(),
-                job.link.getCraftingID(),
-                job.finalOutput == null ? null : job.finalOutput.what(),
-                job.waitingFor.list
-        );
     }
 
     Prepared prepare(
@@ -257,15 +244,9 @@ final class ECOLinearBatchDispatch {
                 ECOBatchProvider submit
         ) {
             boolean single = plan.mode() == ECOBatchMode.SINGLE;
-            var overload = single ? prepareOverload(request) : null;
-            if (overload != null && !overload.canDispatch()) {
-                return 0L;
-            }
-
             var admission = execute(
                     plan,
                     single ? Path.ORDINARY : Path.PARALLEL,
-                    overload,
                     submit
             );
             if (admission.status() == ECOBatchAdmission.Status.ACCEPTED) {
@@ -280,16 +261,14 @@ final class ECOLinearBatchDispatch {
         ECOBatchAdmission executeProcessing(
                 ECOBatchPlan plan,
                 Path path,
-                Registration overload,
                 ECOBatchProvider submit
         ) {
-            return execute(plan, path, overload, submit);
+            return execute(plan, path, submit);
         }
 
         private ECOBatchAdmission execute(
                 ECOBatchPlan plan,
                 Path path,
-                @Nullable Registration overload,
                 ECOBatchProvider submit
         ) {
             ECOBatchAdmission admission;
@@ -328,10 +307,6 @@ final class ECOLinearBatchDispatch {
 
             try {
                 long accepted = admission.acceptedCrafts();
-                if (overload != null) {
-                    overload.registerAccepted(accepted);
-                }
-
                 var result = plan.mode() == ECOBatchMode.SINGLE
                         ? ECOCraftingDispatchResult.single(request.outputs(), request.remainders())
                         : ECOCraftingDispatchResult.linear(request, accepted);

@@ -33,9 +33,7 @@ public abstract class PatternProviderMenuMixin extends AEBaseMenu implements ECO
         if (!(getPlayer() instanceof ServerPlayer player) || player.containerMenu != this || !stillValid(player)
                 || !(getTarget() instanceof PatternProviderLogicHost host)) return;
         var targets = ECOProviderActions.adjacentMachines(host);
-        for (var machine : ECOProviderActions.findMachines(targets, player.level())) {
-            if (machine.openMachine(player)) return;
-        }
+
         var machines = ECOProcessingMachineActions.find(player.getServer(), targets);
         for (var machine : machines) {
             if (machine.open(player) == null) return;

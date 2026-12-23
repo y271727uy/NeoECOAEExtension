@@ -1,17 +1,8 @@
 {
   "type": "neoecoae:cooling",
-  "conditions": [
-    {
-      "type": "forge:not",
-      "value": {
-        "type": "forge:mod_loaded",
-        "modid": "mekanism"
-      }
-    }
-  ],
   "coolant": 1500,
   "input": {
-    "amount": 100,
+    "amount": 8100,
     "tag": "minecraft:water"
   },
   "max_overclock": 2,

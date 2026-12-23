@@ -1,31 +1,38 @@
 package cn.dancingsnow.neoecoae.client.rendering;
 
+import cn.dancingsnow.neoecoae.client.model.EmissiveQuad;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Transformation;
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.color.block.BlockColors;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.FaceBakery;
+import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.model.QuadTransformers;
-import net.minecraftforge.client.model.lighting.FlatQuadLighter;
-import net.minecraftforge.client.model.lighting.QuadLighter;
-import net.minecraftforge.client.model.lighting.SmoothQuadLighter;
-import net.minecraftforge.client.model.pipeline.VertexConsumerWrapper;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-
-import java.util.IdentityHashMap;
-import java.util.Map;
+import org.joml.Vector3f;
 
 /** Applies world lighting to the transformed models baked into a section by fixed renderers. */
-final class FixedModelLighting implements MultiBufferSource, AutoCloseable {
-    private static final ThreadLocal<Lighters> LIGHTERS = ThreadLocal.withInitial(
-        () -> new Lighters(Minecraft.getInstance().getBlockColors()));
+final class FixedModelLighting implements MultiBufferSource {
+    private static final int STRIDE = DefaultVertexFormat.BLOCK.getIntegerSize();
+    private static final int NORMAL = 7;
 
     private final MultiBufferSource delegate;
     private final Matrix4f inverseBlockPose;
@@ -33,78 +40,104 @@ final class FixedModelLighting implements MultiBufferSource, AutoCloseable {
     private final BlockAndTintGetter level;
     private final BlockPos pos;
     private final BlockState state;
-    private final Lighters lighters;
     private final boolean ambientOcclusion;
+    private final RandomSource random = RandomSource.create(42);
     private final Map<RenderType, VertexConsumer> buffers = new IdentityHashMap<>();
 
     FixedModelLighting(BlockAndTintGetter level, BlockPos pos, BlockState state, PoseStack.Pose blockPose,
                        MultiBufferSource delegate) {
-        this(level, pos, state, blockPose, delegate, LIGHTERS.get(), Minecraft.useAmbientOcclusion());
-    }
-
-    FixedModelLighting(BlockAndTintGetter level, BlockPos pos, BlockState state, PoseStack.Pose blockPose,
-                       MultiBufferSource delegate, Lighters lighters, boolean ambientOcclusion) {
         this.delegate = delegate;
-        var snapshot=new PoseStack();snapshot.last().pose().set(blockPose.pose());snapshot.last().normal().set(blockPose.normal());
-        this.blockPose=snapshot.last();
+        var snapshot = new PoseStack();
+        snapshot.last().pose().set(blockPose.pose());
+        snapshot.last().normal().set(blockPose.normal());
+        this.blockPose = snapshot.last();
         this.level = level;
         this.pos = pos.immutable();
         this.state = state;
         this.inverseBlockPose = new Matrix4f(blockPose.pose()).invert();
-        this.lighters = lighters;
-        this.ambientOcclusion = ambientOcclusion;
-        lighters.smooth.setup(level, pos, state);
-        lighters.flat.setup(level, pos, state);
+        this.ambientOcclusion = Minecraft.useAmbientOcclusion();
     }
 
     @Override
     public VertexConsumer getBuffer(RenderType renderType) {
-        return buffers.computeIfAbsent(renderType, layer -> new VertexConsumerWrapper(delegate.getBuffer(layer)) {
-            private final float[] shadedBrightness = new float[4];
-
+        return buffers.computeIfAbsent(renderType, layer -> new ForwardingVertexConsumer(delegate.getBuffer(layer)) {
             @Override
-            public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness,
-                                    float red, float green, float blue, float alpha, int[] lightmap,
-                                    int packedOverlay, boolean readAlpha) {
-                // Lighting needs block-local positions and world-facing normals. The draw pose also
-                // contains the section translation, which must not influence the light samples.
-                Matrix4f modelTransform = new Matrix4f(inverseBlockPose).mul(pose.pose());
-                BakedQuad lightingQuad = new BakedQuad(quad.getVertices().clone(), quad.getTintIndex(),
-                    quad.getDirection(), quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion());
-                QuadTransformers.applying(new Transformation(modelTransform)).processInPlace(lightingQuad);
-                lightingQuad = new BakedQuad(lightingQuad.getVertices(), lightingQuad.getTintIndex(),
-                    FaceBakery.calculateFacing(lightingQuad.getVertices()), lightingQuad.getSprite(),
-                    lightingQuad.isShade(), lightingQuad.hasAmbientOcclusion());
-                for (var part : BlockGridQuads.split(lightingQuad, brightness)) {
-                    BlockPos samplePos = pos.offset(part.origin());
-                    BlockState sampleState = part.origin().equals(BlockPos.ZERO) ? state : level.getBlockState(samplePos);
-                    QuadLighter lighter = ambientOcclusion && quad.hasAmbientOcclusion() ? lighters.smooth : lighters.flat;
-                    lighter.setup(level, samplePos, sampleState);
-                    lighter.process(new VertexConsumerWrapper(parent){
-                        @Override public void putBulkData(PoseStack.Pose samplePose,BakedQuad sample,float[] computed,float tintR,float tintG,float tintB,int[] lights,int overlay,boolean baked){
-                            for(int vertex=0;vertex<4;vertex++)shadedBrightness[vertex]=part.brightness()[vertex]*computed[vertex];
-                            parent.putBulkData(FixedModelLighting.this.blockPose,part.quad(),shadedBrightness,red,green,blue,alpha,lights,packedOverlay,readAlpha);
-                        }
-                    },blockPose,part.localQuad(),packedOverlay);
-                }
+            public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green,
+                                    float blue, int[] lights, int overlay, boolean readColor) {
+                emit(parent, pose, quad, brightness, red, green, blue, overlay, readColor);
             }
         });
     }
 
-    @Override
-    public void close() {
-        // Section worker threads outlive their worlds; do not retain the render region in a cache.
-        lighters.smooth.reset();
-        lighters.flat.reset();
+    private void emit(VertexConsumer output, PoseStack.Pose pose, BakedQuad quad, float[] brightness,
+                      float red, float green, float blue, int overlay, boolean readColor) {
+        // Lighting needs block-local positions and world-facing normals. The draw pose also
+        // contains the section translation, which must not influence the light samples.
+        int[] vertices = transform(quad.getVertices(), new Matrix4f(inverseBlockPose).mul(pose.pose()));
+        var local = new BakedQuad(vertices, quad.getTintIndex(), FaceBakery.calculateFacing(vertices), quad.getSprite(), quad.isShade());
+        if (quad instanceof EmissiveQuad) {
+            float shade = level.getShade(local.getDirection(), quad.isShade());
+            float[] shaded = new float[4];
+            for (int vertex = 0; vertex < 4; vertex++) shaded[vertex] = brightness[vertex] * shade;
+            int[] full = new int[4];
+            Arrays.fill(full, LightTexture.FULL_BRIGHT);
+            output.putBulkData(blockPose, local, shaded, red, green, blue, full, overlay, readColor);
+            return;
+        }
+        boolean smooth = ambientOcclusion && !(quad instanceof UnoccludedQuad);
+        var renderer = Minecraft.getInstance().getBlockRenderer().getModelRenderer();
+        for (var part : BlockGridQuads.split(local, brightness)) {
+            BlockPos samplePos = pos.offset(part.origin());
+            BlockState sampleState = part.origin().equals(BlockPos.ZERO) ? state : level.getBlockState(samplePos);
+            // Vanilla lights the single quad; its result is moved onto the quad that is really drawn.
+            var sampler = new ForwardingVertexConsumer(output) {
+                @Override
+                public void putBulkData(PoseStack.Pose samplePose, BakedQuad sample, float[] computed, float tintRed,
+                                        float tintGreen, float tintBlue, int[] lights, int sampleOverlay, boolean sampleColor) {
+                    float[] shaded = new float[4];
+                    for (int vertex = 0; vertex < 4; vertex++) shaded[vertex] = part.brightness()[vertex] * computed[vertex];
+                    parent.putBulkData(blockPose, part.quad(), shaded, red, green, blue, lights, overlay, readColor);
+                }
+            };
+            var sample = new SingleQuadModel(part.localQuad());
+            var samplePose = new PoseStack();
+            if (smooth) renderer.tesselateWithAO(level, sample, sampleState, samplePos, samplePose, sampler, false,
+                random, 42, OverlayTexture.NO_OVERLAY);
+            else renderer.tesselateWithoutAO(level, sample, sampleState, samplePos, samplePose, sampler, false,
+                random, 42, OverlayTexture.NO_OVERLAY);
+        }
     }
 
-    static final class Lighters {
-        private final QuadLighter smooth;
-        private final QuadLighter flat;
-
-        Lighters(BlockColors colors) {
-            smooth = new SmoothQuadLighter(colors);
-            flat = new FlatQuadLighter(colors);
+    private static int[] transform(int[] source, Matrix4f transform) {
+        int[] vertices = source.clone();
+        var normals = new Matrix3f(transform).invert().transpose();
+        var vector = new Vector3f();
+        for (int vertex = 0; vertex < 4; vertex++) {
+            int offset = vertex * STRIDE;
+            transform.transformPosition(vector.set(Float.intBitsToFloat(vertices[offset]),
+                Float.intBitsToFloat(vertices[offset + 1]), Float.intBitsToFloat(vertices[offset + 2])));
+            vertices[offset] = Float.floatToRawIntBits(vector.x);
+            vertices[offset + 1] = Float.floatToRawIntBits(vector.y);
+            vertices[offset + 2] = Float.floatToRawIntBits(vector.z);
+            int normal = vertices[offset + NORMAL];
+            if ((normal & 0xFFFFFF) == 0) continue;
+            normals.transform(vector.set((byte) normal, (byte) (normal >> 8), (byte) (normal >> 16))).normalize();
+            vertices[offset + NORMAL] = normal & 0xFF000000 | Math.round(vector.x * 127) & 0xFF
+                | (Math.round(vector.y * 127) & 0xFF) << 8 | (Math.round(vector.z * 127) & 0xFF) << 16;
         }
+        return vertices;
+    }
+
+    private record SingleQuadModel(BakedQuad quad) implements BakedModel {
+        @Override public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random) {
+            return side == null ? List.of(quad) : List.of();
+        }
+        @Override public boolean useAmbientOcclusion() { return true; }
+        @Override public boolean isGui3d() { return true; }
+        @Override public boolean usesBlockLight() { return true; }
+        @Override public boolean isCustomRenderer() { return false; }
+        @Override public TextureAtlasSprite getParticleIcon() { return quad.getSprite(); }
+        @Override public ItemTransforms getTransforms() { return ItemTransforms.NO_TRANSFORMS; }
+        @Override public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
     }
 }

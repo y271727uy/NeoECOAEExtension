@@ -29,7 +29,7 @@ public final class ECORemoteProviderLocator implements MenuLocator {
 
     public static void initialize() {
         MenuLocators.register(ECORemoteProviderLocator.class, ECORemoteProviderLocator::write, ECORemoteProviderLocator::read);
-        ECORemoteMachineUI.initialize();
+
     }
 
     private void write(FriendlyByteBuf buffer) {

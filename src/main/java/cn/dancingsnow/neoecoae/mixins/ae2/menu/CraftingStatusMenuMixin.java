@@ -21,13 +21,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 
-@Mixin(value = CraftingStatusMenu.class, remap = false)
+@Mixin(value = CraftingStatusMenu.class)
 public class CraftingStatusMenuMixin extends CraftingCPUMenu {
     @Shadow private int lastUpdate;
     @Shadow private ICraftingCPU selectedCpu;
     @Shadow private int selectedCpuSerial;
 
-    @WrapOperation(method = {"broadcastChanges()V", "m_38946_()V"}, at = @At(value = "INVOKE",
+    @WrapOperation(method = {"broadcastChanges()V"}, at = @At(value = "INVOKE",
         target = "Lappeng/menu/me/crafting/CraftingStatusMenu;getGrid()Lappeng/api/networking/IGrid;"))
     private IGrid neoecoae$useCurrentTerminalGrid(CraftingStatusMenu menu, Operation<IGrid> original) {
         var actionHost = getActionHost();
@@ -41,7 +41,7 @@ public class CraftingStatusMenuMixin extends CraftingCPUMenu {
         if (cpu == null) selectedCpuSerial = -1;
     }
 
-    @WrapOperation(method = {"broadcastChanges()V", "m_38946_()V"}, at = @At(value = "INVOKE",
+    @WrapOperation(method = {"broadcastChanges()V"}, at = @At(value = "INVOKE",
         target = "Lappeng/menu/me/crafting/CraftingStatusMenu;createCpuList()Lappeng/menu/me/crafting/CraftingStatusMenu$CraftingCpuList;"))
     private CraftingStatusMenu.CraftingCpuList neoecoae$resetCpuListRefreshTimer(CraftingStatusMenu menu,
             Operation<CraftingStatusMenu.CraftingCpuList> original) {

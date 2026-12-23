@@ -14,7 +14,7 @@ public enum ECOTier implements IECOTier {
         1 << 26,
         1 << 24,
         10_000_000,
-        ResourceLocation.fromNamespaceAndPath("neoecoae", "textures/gui/computation/cpu_overlay/l4.png")
+        new ResourceLocation("neoecoae", "textures/gui/computation/cpu_overlay/l4.png")
     ),
     L6(
         2,
@@ -25,7 +25,7 @@ public enum ECOTier implements IECOTier {
         1 << 28,
         1 << 26,
         100_000_000,
-        ResourceLocation.fromNamespaceAndPath("neoecoae", "textures/gui/computation/cpu_overlay/l6.png")
+        new ResourceLocation("neoecoae", "textures/gui/computation/cpu_overlay/l6.png")
     ),
     L9(
         3,
@@ -36,7 +36,7 @@ public enum ECOTier implements IECOTier {
         1 << 30,
         1 << 28,
         1_000_000_000,
-        ResourceLocation.fromNamespaceAndPath("neoecoae", "textures/gui/computation/cpu_overlay/l9.png")
+        new ResourceLocation("neoecoae", "textures/gui/computation/cpu_overlay/l9.png")
     );
     @Getter
     private final int tier;

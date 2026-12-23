@@ -43,9 +43,6 @@ import java.util.LinkedHashMap;
 /** Grouped viewer recipes with complete original and borrowed execution contracts. */
 public final class LargeWorkstationRecipes {
     private static final Logger LOGGER = LoggerFactory.getLogger(LargeWorkstationRecipes.class);
-    private static final Set<String> COMPAT_TYPES = Set.of(
-        "ae2lt:overload_processing", "ae2lt:lightning_assembly", "ae2lt:lightning_simulation",
-        "expatternprovider:circuit_cutter", "advanced_ae:reaction", "ae2cs:circuit_etcher_recipe", "ae2cs:crystal_aggregator_recipe", "ae2cs:crystal_pulverizer_recipe");
     private static BooleanSupplier ignoreUpgradeCards = () -> false;
     private static final Map<RecipeManager, Cache> CACHE = new WeakHashMap<>();
     private static final Comparator<LargeWorkstationRecipe> COST_ORDER = (a, b) -> {
@@ -71,17 +68,10 @@ public final class LargeWorkstationRecipes {
                     recipe = new LargeWorkstationRecipe(source.getId(), large.display(), large.display().energy(), List.of());
                 } else if (source instanceof IntegratedWorkingStationRecipe nativeRecipe) {
                     recipe = new LargeWorkstationRecipe(source.getId(), nativeRecipe, nativeRecipe.energy(), List.of());
-                } else if (source instanceof appeng.recipes.entropy.EntropyRecipe entropy && CrystalScienceWorkstationRecipes.isPresent()) {
-                    recipe = CrystalScienceWorkstationRecipes.entropy(source.getId(), entropy);
-                    if (recipe == null) continue;
                 } else {
-                    String type = typeId(source.getType());
-                    if (!COMPAT_TYPES.contains(type)) continue;
-                    recipe = LargeWorkstationRecipeAdapters.adapt(source, type);
+                    continue;
                 }
                 variants.add(LargeWorkstationRecipeSources.direct(recipe));
-                var borrowed = LargeWorkstationRecipeSources.borrowed(manager, recipe);
-                if (borrowed != null) variants.add(borrowed);
             } catch (RuntimeException | LinkageError failure) {
                 LOGGER.warn("Cannot adapt large workstation recipe {}", source.getId(), failure);
             }
@@ -190,7 +180,7 @@ public final class LargeWorkstationRecipes {
     }
 
     private static Object itemPredicate(Ingredient ingredient, DynamicOps<JsonElement> ops) {
-        if (ingredient.isSimple() && ingredient.getItems().length > 0) {
+        if (!ingredient.requiresTesting() && ingredient.getItems().length > 0) {
             return Arrays.stream(ingredient.getItems()).map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()))
                 .collect(Collectors.toUnmodifiableSet());
         }

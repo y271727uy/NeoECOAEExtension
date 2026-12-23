@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Order-sensitive provider callbacks run before normal-priority providers on Mixin 0.8.5. */
-@Mixin(value = CraftingService.class, priority = 1500, remap = false)
+@Mixin(value = CraftingService.class, priority = 1500)
 public abstract class CraftingServiceEarlyMixin {
     // Run before automatic selectors: multiple INVOKE_ASSIGN callbacks can be inserted in reverse
     // execution order, letting another addon return before an explicitly selected ECO CPU is handled.

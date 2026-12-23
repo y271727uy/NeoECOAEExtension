@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** The original widget remains in use; every hook is gated on this one widget's hatch flag. */
-@Mixin(value = NumberEntryWidget.class, remap = false)
+@Mixin(value = NumberEntryWidget.class)
 public abstract class FluidHatchNumberEntryWidgetMixin implements FluidHatchLongAmountWidget {
     @Shadow @Final private ConfirmableTextField textField;
     @Shadow @Final private DecimalFormat decimalFormat;

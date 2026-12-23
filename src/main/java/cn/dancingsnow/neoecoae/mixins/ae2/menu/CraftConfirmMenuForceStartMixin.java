@@ -4,7 +4,7 @@ import cn.dancingsnow.neoecoae.config.NEConfig;
 import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.menu.me.crafting.CraftConfirmMenu;
 import cn.dancingsnow.neoecoae.api.me.menu.ECOForceCraftStartSync;
-import cn.dancingsnow.neoecoae.integration.extendedaeplus.EAEPForcedCrafting;
+import cn.dancingsnow.neoecoae.grid.crafting.planner.ae2.ECOForcedCraftingPlan;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = CraftConfirmMenu.class, remap = false)
+@Mixin(value = CraftConfirmMenu.class)
 public abstract class CraftConfirmMenuForceStartMixin implements ECOForceCraftStartSync {
     @Shadow private ICraftingPlan result;
     @Unique private boolean neoecoae$pendingForceCraftStart;
@@ -46,7 +46,7 @@ public abstract class CraftConfirmMenuForceStartMixin implements ECOForceCraftSt
             return;
         }
         try {
-            var forced = EAEPForcedCrafting.force(result);
+            var forced = new ECOForcedCraftingPlan(result);
             neoecoae$forceCraftStartActive = true;
             neoecoae$originalSimulationResult = result;
             result = forced;

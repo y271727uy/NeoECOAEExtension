@@ -63,18 +63,8 @@ final class ECOStorageInterfaceTransfer {
         var grid = storageInterface.getMainNode().getGrid();
         if (grid == null) return 0L;
 
-        long bulkMoved = 0;
-        if (storageInterface.isStorageInputMode() && host.isFormedInfiniteMode()
-                && host.canUseHostDomainStorage()
-                && host.getInfiniteEngine() instanceof cn.dancingsnow.neoecoae.grid.storage.infinite.persist.SavedDataInfiniteStorageEngine saved) {
-            bulkMoved = cn.dancingsnow.neoecoae.grid.storage.transfer.GTLFastInfinityTransfer.transfer(
-                grid.getStorageService().getInventory(), host.infiniteDomainId(), saved,
-                storageInterface.isExcludingStorageBusContainers(), IActionSource.ofMachine(storageInterface),
-                storageInterface::acceptsStorageResource);
-        }
-
         MEStorage hostStorage = getStorageInterfaceHostStorage();
-        if (hostStorage == null) return bulkMoved;
+        if (hostStorage == null) return 0L;
 
         long moved = ioPortTransfer.transfer(
             grid,
@@ -88,7 +78,6 @@ final class ECOStorageInterfaceTransfer {
             cn.dancingsnow.neoecoae.config.NEConfig.storageOutputTransferIntervalTicks,
             cn.dancingsnow.neoecoae.config.NEConfig.storageOutputFlushThreshold
         );
-        moved = bulkMoved > Long.MAX_VALUE - moved ? Long.MAX_VALUE : moved + bulkMoved;
         if (moved > 0L) {
             host.setChanged();
             host.markForUpdate();

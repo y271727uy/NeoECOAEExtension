@@ -144,9 +144,9 @@ public interface IFixedBlockEntityRenderer<T extends BlockEntity> {
             buffer.putBulkData(
                 poseStack.last(),
                 quad,
-                1, 1, 1, 1,
+                1, 1, 1,
                 packedLight,
-                packedOverlay, true
+                packedOverlay
             );
         }
     }

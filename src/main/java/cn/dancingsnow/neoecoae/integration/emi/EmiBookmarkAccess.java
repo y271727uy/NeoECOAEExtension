@@ -10,7 +10,7 @@ import dev.emi.emi.runtime.EmiFavorites;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 
 /** Loaded only after the optional EMI mod check. Favorites are not exposed by EMI's public API. */
 public final class EmiBookmarkAccess {

@@ -1049,7 +1049,7 @@ public class PatternCatalog implements IECOPatternStorageService, IGridServicePr
     }
 
     public void flushBulkPublications() {
-        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = cn.dancingsnow.neoecoae.platform.NEPlatform.currentServer();
         if (server == null || !server.isSameThread()) return;
         long revision = cn.dancingsnow.neoecoae.grid.storage.bulk.ECOCompressionService.revision();
         if (bulkCompressionRevision != revision) {

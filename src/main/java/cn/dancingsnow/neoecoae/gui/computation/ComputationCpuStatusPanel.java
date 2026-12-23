@@ -73,11 +73,6 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
-import com.moakiee.ae2lt.crafting.big.BigCraftingCpu;
-import com.moakiee.ae2lt.crafting.big.BigCraftingStatus;
-import com.moakiee.ae2lt.crafting.big.BigStatusEntry;
-import com.moakiee.ae2lt.crafting.timewheel.TimeWheelCraftingCPU;
-import net.pedroksl.advanced_ae.common.cluster.AdvCraftingCPU;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -378,7 +373,8 @@ public final class ComputationCpuStatusPanel extends BindableValue<CompoundTag> 
                     graphItemActionResponse = response -> {
                         if (response.getLong("graphVersion") == version) screen.acceptItemAction(response);
                     };
-                    net.minecraftforge.client.ForgeHooksClient.pushGuiLayer(minecraft, screen);
+                    // The host screen survives being replaced, as it does for a recipe viewer.
+                    minecraft.setScreen(screen);
                 }
 
                 @Override public void progress(long received, CraftingGraphProgress progress) {
@@ -453,7 +449,7 @@ public final class ComputationCpuStatusPanel extends BindableValue<CompoundTag> 
 
     private void updateStyleIcon() {
         // The terminal style is AE2 client config; the server copy of this tree never renders it.
-        if (net.minecraftforge.fml.loading.FMLEnvironment.dist != net.minecraftforge.api.distmarker.Dist.CLIENT) return;
+        if (!cn.dancingsnow.neoecoae.platform.NEPlatform.isClient()) return;
         var style = AEConfig.instance().getTerminalStyle();
         if (style == shownStyle) return;
         shownStyle = style;
@@ -642,11 +638,11 @@ public final class ComputationCpuStatusPanel extends BindableValue<CompoundTag> 
     public Object getXEIIngredientOverMouse(double mouseX, double mouseY) {
         AEKey key = getRecipeViewerKeyOverMouse(mouseX, mouseY);
         if (key == null) return super.getXEIIngredientOverMouse(mouseX, mouseY);
-        if (net.minecraftforge.fml.ModList.get().isLoaded("jei")) {
+        if (cn.dancingsnow.neoecoae.platform.NEPlatform.isLoaded("jei")) {
             var jeiIngredient = cn.dancingsnow.neoecoae.integration.jei.NeoECOAEJeiPlugin.clickableIngredient(key, mouseX, mouseY);
             if (jeiIngredient != null) return jeiIngredient;
         }
-        return net.minecraftforge.fml.ModList.get().isLoaded("emi")
+        return cn.dancingsnow.neoecoae.platform.NEPlatform.isLoaded("emi")
             ? cn.dancingsnow.neoecoae.integration.emi.NeoECOAEEmiPlugin.interaction(key) : null;
     }
 
@@ -1316,16 +1312,13 @@ public final class ComputationCpuStatusPanel extends BindableValue<CompoundTag> 
                     targets = combined.stream().distinct().toList();
                 }
             }
-            var machines = ECOProviderActions.findMachines(targets, this.source.player() == null ? null : this.source.player().level());
+
             var blockMachines = new ArrayList<ECOProcessingMachineActions.Machine>();
             if (this.source.player() != null) {
-                for (var machine : ECOProcessingMachineActions.find(this.source.player().getServer(), targets)) {
-                    if (machines.stream().noneMatch(gt -> gt.blockEntity().getLevel() == machine.level()
-                            && gt.blockEntity().getBlockPos().equals(machine.pos()))) blockMachines.add(machine);
-                }
+                blockMachines.addAll(ECOProcessingMachineActions.find(this.source.player().getServer(), targets));
             }
             var machineList = new ListTag();
-            for (var machine : machines) machineList.add(machine.describe());
+
             for (var machine : blockMachines) machineList.add(machine.describe());
             response.put("machines", machineList);
             response.putBoolean("stopped", eco != null && eco.getLogic().isProcessingStepStopped(key));
@@ -1350,16 +1343,8 @@ public final class ComputationCpuStatusPanel extends BindableValue<CompoundTag> 
                     response.putString("error", "gui.neoecoae.processing.open_unavailable");
                 }
             }
-            if (action.equals("open_machine")) {
-                var target = machines.stream().filter(machine -> machine.id().equals(request.getString("machine"))).findFirst();
-                try {
-                    if (!(this.source.player() instanceof net.minecraft.server.level.ServerPlayer player)
-                        || target.isEmpty() || !target.get().openMachine(player)) {
-                        response.putString("error", "gui.neoecoae.processing.machine_open_unavailable");
-                    } else response.putBoolean("close", true);
-                } catch (RuntimeException | LinkageError unsupported) {
-                    response.putString("error", "gui.neoecoae.processing.machine_open_unavailable");
-                }
+            if (action.equals("open_machine") && blockMachines.stream().noneMatch(machine -> machine.id().equals(request.getString("machine")))) {
+                response.putString("error", "gui.neoecoae.processing.machine_open_unavailable");
             }
         }
 
@@ -1568,28 +1553,7 @@ public final class ComputationCpuStatusPanel extends BindableValue<CompoundTag> 
             if (cpu == null) {
                 return List.of();
             }
-            // Resolve optional CPU classes only for instances supplied by the corresponding addon.
-            return switch (cpu.getClass().getName()) {
-                case "com.moakiee.ae2lt.crafting.timewheel.TimeWheelCraftingCPU" -> {
-                    var logic = ((TimeWheelCraftingCPU) cpu).getCraftingLogic();
-                    yield statusItems(logic::getAllItems, logic::getAllWaitingFor, logic::getStored,
-                            logic::getWaitingFor, logic::getPendingOutputs);
-                }
-                case "net.pedroksl.advanced_ae.common.cluster.AdvCraftingCPU" -> {
-                    var logic = ((AdvCraftingCPU) cpu).craftingLogic;
-                    yield statusItems(logic::getAllItems, logic::getAllWaitingFor, logic::getStored,
-                            logic::getWaitingFor, logic::getPendingOutputs);
-                }
-                case "com.moakiee.ae2lt.crafting.big.BigCraftingCpu" -> {
-                    var status = BigCraftingStatus.create((BigCraftingCpu) cpu);
-                    yield status.getEntries().stream().map(entry -> {
-                        var amounts = ((BigStatusEntry) entry).ae2lt$amounts();
-                        return new ComputationCpuItemEntry(entry.getWhat(), amounts.stored(), amounts.active(),
-                                amounts.pending(), false);
-                    }).sorted(order()).toList();
-                }
-                default -> List.of();
-            };
+            return List.of();
         }
 
         private List<ComputationCpuItemEntry> statusItems(Consumer<KeyCounter> collectItems,

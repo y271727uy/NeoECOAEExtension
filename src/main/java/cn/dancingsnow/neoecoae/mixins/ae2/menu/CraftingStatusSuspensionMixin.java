@@ -5,7 +5,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
-@Mixin(value=CraftingStatus.class,remap=false)
+@Mixin(CraftingStatus.class)
 public abstract class CraftingStatusSuspensionMixin implements ECOCraftingStatusSuspension {
     @Unique private boolean neoecoae$suspended;
     public boolean neoecoae$isSuspended(){return neoecoae$suspended;}

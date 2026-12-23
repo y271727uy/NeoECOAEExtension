@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Fit the multiblock page without changing the user's preferred height for other JEI categories. */
 @Pseudo
-@Mixin(targets = "mezz.jei.gui.recipes.RecipesGui", remap = false)
+@Mixin(targets = "mezz.jei.gui.recipes.RecipesGui")
 public abstract class MultiblockRecipesGuiMixin {
     @Unique private boolean neoecoae$compactMultiblock;
     @Unique private boolean neoecoae$resizePending;
@@ -32,8 +32,9 @@ public abstract class MultiblockRecipesGuiMixin {
         return category;
     }
 
-    // JEI 19.64+ sizes in updateSize; older JEI 19 and JEI 15 size in Screen.init.
-    @ModifyArg(method = {"updateSize", "init", "m_7856_"}, at = @At(value = "INVOKE", target =
+    // JEI 15 sizes in Screen.init. JEI is only a string target, so the remapper cannot rename it:
+    // method_25426 is that method outside the development environment.
+    @ModifyArg(method = {"init", "method_25426"}, at = @At(value = "INVOKE", target =
         "Lmezz/jei/gui/recipes/RecipeGuiSizing;calculateInitialSize(IZI)Lmezz/jei/gui/recipes/RecipeGuiSizing$Size;"),
         index = 2, require = 0)
     private int neoecoae$compactHeight(int preferredMaximum) {

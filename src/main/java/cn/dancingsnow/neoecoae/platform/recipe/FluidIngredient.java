@@ -14,15 +14,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraftforge.common.crafting.CraftingHelper;
-import net.minecraftforge.fluids.FluidStack;
+
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-/** Forge 1.20 fluid predicates retain tag identity and optional strict/partial NBT matching. */
+/** Fluid predicates retain tag identity and optional strict/partial NBT matching. */
 public final class FluidIngredient {
     private static final int MAX_ALTERNATIVES = 256;
     private static final FluidIngredient EMPTY = new FluidIngredient(List.of());
@@ -92,7 +92,7 @@ public final class FluidIngredient {
             }
         }
         if (json.has("fluid") == json.has("tag")) throw new JsonSyntaxException("Expected one fluid or tag");
-        CompoundTag nbt = json.has("nbt") ? CraftingHelper.getNBT(json.get("nbt")) : null;
+        CompoundTag nbt = json.has("nbt") ? RecipeJson.nbt(json.get("nbt")) : null;
         boolean strict = GsonHelper.getAsBoolean(json, "strict", true);
         Fluid fluid = json.has("fluid") ? RecipeJson.fluid(GsonHelper.getAsString(json, "fluid")) : null;
         TagKey<Fluid> tag = json.has("tag") ? TagKey.create(Registries.FLUID,

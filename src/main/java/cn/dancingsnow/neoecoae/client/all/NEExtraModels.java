@@ -5,15 +5,12 @@ import cn.dancingsnow.neoecoae.all.NEItems;
 import cn.dancingsnow.neoecoae.api.ECOComputationModels;
 import cn.dancingsnow.neoecoae.api.ECOTier;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.client.event.ModelEvent;
+
 
 import java.util.HashSet;
 import java.util.Set;
 
-@EventBusSubscriber(modid = NeoECOAE.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+
 public class NEExtraModels {
     private static final Set<ResourceLocation> MODELS = new HashSet<>();
 
@@ -42,11 +39,8 @@ public class NEExtraModels {
         return id;
     }
 
-    @SubscribeEvent
-    public static void onRegisterExtraModels(ModelEvent.RegisterAdditional event) {
-        for (ResourceLocation model : MODELS) {
-            event.register(model);
-        }
+    public static Set<ResourceLocation> all() {
+        return Set.copyOf(MODELS);
     }
 
     public static void register() {

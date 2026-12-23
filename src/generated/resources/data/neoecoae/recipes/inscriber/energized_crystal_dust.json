@@ -2,7 +2,7 @@
   "type": "ae2:inscriber",
   "ingredients": {
     "middle": {
-      "tag": "forge:gems/energized_crystal"
+      "tag": "c:energized_crystal"
     }
   },
   "mode": "inscribe",

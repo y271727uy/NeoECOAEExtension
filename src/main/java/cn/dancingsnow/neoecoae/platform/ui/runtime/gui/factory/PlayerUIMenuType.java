@@ -10,8 +10,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.Nullable;
 
 /** Player-bound UIs identified by a registered id; the server supplies all data, the client mirrors the tree. */
@@ -50,13 +50,13 @@ public final class PlayerUIMenuType {
         @Override protected com.lowdragmc.lowdraglib.gui.modular.ModularUI createUITemplate(Holder holder, Player player) {
             return holder.isInvalid() ? null : holder.createUI(player);
         }
-        @OnlyIn(Dist.CLIENT)
+        @Environment(EnvType.CLIENT)
         @Override protected Holder readHolderFromSyncData(FriendlyByteBuf buffer) { return ClientHolderReader.read(buffer); }
         @Override protected void writeHolderToSyncData(FriendlyByteBuf buffer, Holder holder) { buffer.writeResourceLocation(holder.id); }
     };
 
     // Keep client-only types out of the factory's verification during dedicated-server setup.
-    @OnlyIn(Dist.CLIENT)
+    @Environment(EnvType.CLIENT)
     private static final class ClientHolderReader {
         private static Holder read(FriendlyByteBuf buffer) {
             ResourceLocation id = buffer.readResourceLocation();

@@ -10,13 +10,14 @@ import cn.dancingsnow.neoecoae.api.storage.IECOBulkMarkableCellItem;
 import cn.dancingsnow.neoecoae.config.NEConfig;
 import cn.dancingsnow.neoecoae.integration.StorageBulkMarkingIntegration;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.inventories.InternalInventory;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.IItemHandlerModifiable;
+
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -27,8 +28,8 @@ final class ECOStorageMegaController {
         new ResourceLocation(NeoECOAE.MOD_ID, "eco_mega_upgrade_card");
     private static final int ECO_MEGA_SLOTS_PER_PAGE = 25;
     private static final int ECO_MEGA_PAGE_COUNT = 2;
-    private final IItemHandlerModifiable ecoMegaUpgradeItemHandler = new EcoMegaUpgradeItemHandler();
-    private final IItemHandlerModifiable ecoMegaFilterItemHandler = new EcoMegaFilterItemHandler();
+    private final InternalInventory ecoMegaUpgradeItemHandler = new EcoMegaUpgradeItemHandler();
+    private final InternalInventory ecoMegaFilterItemHandler = new EcoMegaFilterItemHandler();
 
     private final ECOStorageSystemBlockEntity host;
 
@@ -36,11 +37,11 @@ final class ECOStorageMegaController {
         this.host = host;
     }
 
-    IItemHandlerModifiable upgradeItemHandler() {
+    InternalInventory upgradeItemHandler() {
         return ecoMegaUpgradeItemHandler;
     }
 
-    IItemHandlerModifiable filterItemHandler() {
+    InternalInventory filterItemHandler() {
         return ecoMegaFilterItemHandler;
     }
 
@@ -286,7 +287,7 @@ final class ECOStorageMegaController {
         player.displayClientMessage(message, true);
     }
 
-    private final class EcoMegaUpgradeItemHandler implements IItemHandlerModifiable {
+    private final class EcoMegaUpgradeItemHandler implements InternalInventory {
         private ItemStack clientDisplayStack = ItemStack.EMPTY;
 
         private boolean isClientHandler() {
@@ -294,7 +295,7 @@ final class ECOStorageMegaController {
         }
 
         @Override
-        public int getSlots() {
+        public int size() {
             return 1;
         }
 
@@ -319,7 +320,7 @@ final class ECOStorageMegaController {
         }
 
         @Override
-        public void setStackInSlot(int slot, ItemStack stack) {
+        public void setItemDirect(int slot, ItemStack stack) {
             if (slot != 0 || !stack.isEmpty()
                 && !ECO_MEGA_UPGRADE_CARD_ID.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
                 return;
@@ -418,9 +419,9 @@ final class ECOStorageMegaController {
         }
     }
 
-    private final class EcoMegaFilterItemHandler implements IItemHandlerModifiable {
+    private final class EcoMegaFilterItemHandler implements InternalInventory {
         @Override
-        public int getSlots() {
+        public int size() {
             return ECO_MEGA_SLOTS_PER_PAGE;
         }
 
@@ -449,7 +450,7 @@ final class ECOStorageMegaController {
         }
 
         @Override
-        public void setStackInSlot(int slot, ItemStack stack) {
+        public void setItemDirect(int slot, ItemStack stack) {
             setEcoMegaFilterDirect(getSelectedEcoMegaBulkCell(), getSelectedEcoMegaPage(), slot, stack);
         }
 

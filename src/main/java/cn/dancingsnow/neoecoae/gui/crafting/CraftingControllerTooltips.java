@@ -114,16 +114,16 @@ final class CraftingControllerTooltips {
         return List.of(Component.translatable("gui.neoecoae.host.crafting.coolant"),
             coolantVisible() ? view.coolantFluid.getDisplayName() : Component.translatable("ldlib.fluid.empty"),
             HostText.usedOfTotal(HostText.usedPart(HostText.expandedNumber(view.coolantAmount), view.coolantAmount,
-                view.coolantCapacity), " / ", HostText.totalPart(HostText.expandedNumber(view.coolantCapacity) + " mB")),
+                view.coolantCapacity), " / ", HostText.totalPart(HostText.expandedNumber(view.coolantCapacity))),
             Component.translatable("gui.neoecoae.crafting.ui.coolant_overclock", Math.max(0, view.coolantMaxOverclock)));
     }
 
     List<Component> outputTooltip() {
         return List.of(Component.translatable("gui.neoecoae.crafting.ui.cooling_output"),
             view.outputFluid.isEmpty() ? Component.translatable("ldlib.fluid.empty") : view.outputFluid.getDisplayName(),
-            HostText.usedOfTotal(HostText.usedPart(HostText.expandedNumber(view.outputFluid.getAmount()),
+            HostText.usedOfTotal(HostText.usedPart(HostText.fluid(view.outputFluid.getAmount()),
                 view.outputFluid.getAmount(), view.outputCapacity), " / ",
-                HostText.totalPart(HostText.expandedNumber(view.outputCapacity) + " mB")));
+                HostText.totalPart(HostText.fluid(view.outputCapacity))));
     }
 
     ModularUITooltipComponent fxTooltip() {

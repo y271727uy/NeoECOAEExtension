@@ -29,7 +29,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.FluidUtil;
+import appeng.api.behaviors.ContainerItemStrategies;
+import appeng.api.stacks.AEKeyType;
 import org.jetbrains.annotations.Nullable;
 
 /** Filter samples never transfer real items; only validated keys travel through the menu RPC. */
@@ -82,8 +83,8 @@ final class StorageResourceFilterGrid extends UIElement {
         GenericStack generic = GenericStack.unwrapItemStack(stack);
         if (generic != null) return generic.what();
         if (!asItem) {
-            var fluid = FluidUtil.getFluidContained(stack).orElse(null);
-            if (fluid != null && !fluid.isEmpty()) return ECOKeyFactory.fluid(fluid);
+            var fluid = ContainerItemStrategies.getContainedStack(stack, AEKeyType.fluids());
+            if (fluid != null) return ECOKeyFactory.canonicalize(fluid.what());
         }
         return ECOKeyFactory.item(stack);
     }

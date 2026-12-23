@@ -69,7 +69,7 @@ public class ConfigLangs {
         provider.add("neoecoae.configuration.largeWorkstationThermalDifficulty", "Large Workstation Thermal Difficulty");
         provider.add("neoecoae.configuration.largeWorkstationThermalDifficulty.tooltip",
             "MEDIUM by default.\n" +
-                "NONE: no temperature; coolant mode. Overclock plus active cooling selects 16,384 / 65,536 / 262,144 parallel from water / sodium / cryotheum (normal 256), consuming 100 mB per advancing overclocked tick at x1 recipe energy.\n" +
+                "NONE: no temperature; coolant mode. Overclock plus active cooling selects 16,384 / 65,536 / 262,144 parallel from water / sodium / cryotheum (normal 256), consuming 0.1 B per advancing overclocked tick at x1 recipe energy.\n" +
                 "EASY: 100 °C overheat shutdown, fixed coolant cooling rates and no overheat penalty.\n" +
                 "MEDIUM: above 85 °C energy, speed and parallel limit are penalised progressively, shutting down at 125 °C; cooling grows with temperature.\n" +
                 "Reopen the world or restart the server after changing this option.");

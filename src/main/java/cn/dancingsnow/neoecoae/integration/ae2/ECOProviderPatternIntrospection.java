@@ -3,7 +3,6 @@ package cn.dancingsnow.neoecoae.integration.ae2;
 import appeng.api.crafting.IPatternDetails;
 import appeng.crafting.pattern.AEProcessingPattern;
 import cn.dancingsnow.neoecoae.api.me.pattern.ECOPatternWrappers;
-import cn.dancingsnow.neoecoae.integration.advanced_ae.ECOAdvancedAEPatternScaling;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,8 +15,7 @@ public final class ECOProviderPatternIntrospection {
     }
 
     public static boolean isProcessingPattern(IPatternDetails pattern) {
-        var base = unwrap(pattern);
-        return base instanceof AEProcessingPattern || ECOAdvancedAEPatternScaling.isAdvancedPattern(base);
+        return unwrap(pattern) instanceof AEProcessingPattern;
     }
 
     @Nullable

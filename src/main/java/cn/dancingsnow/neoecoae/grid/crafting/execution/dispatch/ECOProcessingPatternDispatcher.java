@@ -10,13 +10,10 @@ import cn.dancingsnow.neoecoae.grid.crafting.execution.batch.provider.ECOBatchAd
 import cn.dancingsnow.neoecoae.grid.crafting.execution.batch.provider.ECOBatchAdmission.StopReason;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.dispatch.ECOCraftingProviderDispatcher.ECOCraftingNormalPush;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.dispatch.ECOLinearBatchDispatch.Path;
-import cn.dancingsnow.neoecoae.integration.advanced_ae.ECOAdvancedAEPatternScaling;
 import cn.dancingsnow.neoecoae.integration.ae2.ECOExternalProviderBlocking;
 import cn.dancingsnow.neoecoae.integration.ae2.ECOProcessingExecutionPattern;
 import cn.dancingsnow.neoecoae.integration.ae2.ECOProviderPatternIntrospection;
-import cn.dancingsnow.neoecoae.integration.ae2lt.ECOAe2LtDirectDispatch;
 import cn.dancingsnow.neoecoae.integration.common.processing.ProcessingReflection;
-import cn.dancingsnow.neoecoae.integration.gregtech.ECOGregTechProcessingDispatch;
 import cn.dancingsnow.neoecoae.mixins.ae2.accessor.PatternProviderLogicAccessor;
 import java.util.List;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
@@ -74,18 +71,12 @@ final class ECOProcessingPatternDispatcher {
 
     boolean canScale(ECOCraftingDispatchRequest request, ICraftingProvider provider, boolean smartDoubling) {
         var pattern = request.pattern();
-        if (ECOGregTechProcessingDispatch.isBatchProvider(provider)) {
-            return hasExternalInputs(pattern) && ECOGregTechProcessingDispatch.supportsInputs(request.inputs());
-        }
         if (!smartDoubling || ECOProviderPatternIntrospection.unwrap(pattern) != pattern) {
             return false;
         }
 
         var logic = providerLogic(provider);
-        boolean advanced = ECOAdvancedAEPatternScaling.isProvider(logic);
-        if (!advanced && (!(logic instanceof PatternProviderLogicAccessor)
-                || !NATIVE_PUSH.get(logic.getClass())
-                || ECOAdvancedAEPatternScaling.isAdvancedPattern(pattern))) {
+        if (!(logic instanceof PatternProviderLogicAccessor) || !NATIVE_PUSH.get(logic.getClass())) {
             return false;
         }
 
@@ -108,7 +99,7 @@ final class ECOProcessingPatternDispatcher {
     }
 
     private static Object providerLogic(ICraftingProvider provider) {
-        if (provider instanceof PatternProviderLogic || ECOAdvancedAEPatternScaling.isProvider(provider)) {
+        if (provider instanceof PatternProviderLogic) {
             return provider;
         }
         try {
@@ -132,44 +123,6 @@ final class ECOProcessingPatternDispatcher {
         }
     };
 
-    long dispatchNative(
-            ECOCraftingDispatchRequest request,
-            ICraftingProvider provider,
-            double onePower,
-            IEnergyService service,
-            Consumer<ICraftingProvider> mark,
-            ECOAe2LtDirectDispatch.Session direct
-    ) {
-        var overload = linear.prepareOverload(request);
-        if (!overload.canDispatch()) {
-            return 0L;
-        }
-
-        if (direct.capacity() <= 0L) {
-            pause(provider, request.pattern());
-            return 0L;
-        }
-
-        var prepared = linear.prepare(request, provider, onePower, service);
-        var plan = prepared.plan(direct.capacity(), request.allowedCrafts());
-        if (plan == null) {
-            pause(provider, request.pattern());
-            return 0L;
-        }
-
-        var admission = prepared.executeProcessing(
-                plan, Path.PROCESSING, overload,
-                batch -> {
-                    mark.accept(provider);
-                    return direct.submit(batch.craftCount());
-                }
-        );
-        if (!admission.canContinue()) {
-            pause(provider, request.pattern());
-        }
-        return admission.acceptedCrafts();
-    }
-
     long dispatchScaled(
             ECOCraftingDispatchRequest request,
             ICraftingProvider provider,
@@ -179,15 +132,8 @@ final class ECOProcessingPatternDispatcher {
             ECOCraftingNormalPush normalPush,
             ECOCraftingDispatchBudget budget
     ) {
-        var overload = linear.prepareOverload(request);
-        if (!overload.canDispatch()) {
-            return 0L;
-        }
-
-        boolean gtBatch = ECOGregTechProcessingDispatch.isBatchProvider(provider);
         Object logic = providerLogic(provider);
-        Object target = logic == null ? provider : logic;
-        var scaling = ECOGregTechProcessingDispatch.inputScaling(target);
+        var scaling = ECOBatchInputScaling.LINEAR;
         var prepared = linear.prepareProcessing(request, provider, onePower, service, scaling);
         long limit = request.allowedCrafts();
         long transportLimit = Long.MAX_VALUE;
@@ -206,31 +152,12 @@ final class ECOProcessingPatternDispatcher {
                 break;
             }
 
-            if (gtBatch) {
-                long capacity = ECOGregTechProcessingDispatch.maxOperations(
-                        target, request.pattern(), request.inputs(), plan.craftCount()
-                );
-                if (capacity < plan.craftCount()) {
-                    plan = prepared.plan(capacity, remaining);
-                    if (plan == null) {
-                        break;
-                    }
-                }
-            }
-
             long offer = plan.craftCount();
             var executionPattern = executionPattern(request.pattern(), offer, scaling);
             var admission = prepared.executeProcessing(
-                    plan, Path.SCALED, overload,
+                    plan, Path.SCALED,
                     batch -> {
                         mark.accept(provider);
-                        if (gtBatch) {
-                            boolean accepted = ECOGregTechProcessingDispatch.pushBuffer(
-                                    provider, request.pattern(), executionPattern, batch.inputCounters()
-                            );
-                            return scaledAdmission(accepted, batch.craftCount(), provider.isBusy());
-                        }
-
                         var scaledRequest = request.forPush(executionPattern, batch);
                         boolean accepted = normalPush.push(scaledRequest, provider);
                         boolean buffered = logic instanceof PatternProviderLogicAccessor accessor
@@ -296,9 +223,6 @@ final class ECOProcessingPatternDispatcher {
     ) {
         if (offer == 1) {
             return pattern;
-        }
-        if (ECOAdvancedAEPatternScaling.isAdvancedPattern(pattern)) {
-            return ECOAdvancedAEPatternScaling.scale(pattern, offer);
         }
         return new ECOProcessingExecutionPattern(pattern, offer, scaling);
     }

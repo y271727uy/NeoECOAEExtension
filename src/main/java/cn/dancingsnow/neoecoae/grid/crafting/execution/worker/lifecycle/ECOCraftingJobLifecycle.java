@@ -16,10 +16,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.event.server.ServerAboutToStartEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.event.TickEvent;
+
 import org.jetbrains.annotations.Nullable;
 
 /** Server-thread-owned job decisions and indexes, shared across dimensions without opening chunk storage. */
@@ -36,8 +33,7 @@ public final class ECOCraftingJobLifecycle {
         this.decisions = decisions;
     }
 
-    public static void onServerAboutToStart(ServerAboutToStartEvent event) {
-        MinecraftServer server = event.getServer();
+    public static void onServerStarting(MinecraftServer server) {
         var directory = server.getWorldPath(LevelResource.ROOT).resolve("data");
         try {
             SERVERS.put(server, new ECOCraftingJobLifecycle(new ECOCraftingJobDecisions(directory)));
@@ -46,25 +42,23 @@ public final class ECOCraftingJobLifecycle {
         }
     }
 
-    public static void onServerStopped(ServerStoppedEvent event) {
-        var lifecycle = SERVERS.remove(event.getServer());
+    public static void onServerStopped(MinecraftServer server) {
+        var lifecycle = SERVERS.remove(server);
         if (lifecycle != null) {
             lifecycle.retainUnclearedOwners();
             lifecycle.decisions.close();
         }
     }
 
-    public static void onLevelSave(LevelEvent.Save event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            var lifecycle = require(level.getServer());
-            lifecycle.retainUnclearedOwners();
-            lifecycle.decisions.checkpoint();
-        }
+    /** Called whenever a level writes its data, see ServerLevelSaveMixin. */
+    public static void onLevelSave(ServerLevel level) {
+        var lifecycle = require(level.getServer());
+        lifecycle.retainUnclearedOwners();
+        lifecycle.decisions.checkpoint();
     }
 
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        var lifecycle = require(event.getServer());
+    public static void onServerTickEnd(MinecraftServer server) {
+        var lifecycle = require(server);
         lifecycle.retainUnclearedOwners();
         lifecycle.transientDecisions.clear();
     }

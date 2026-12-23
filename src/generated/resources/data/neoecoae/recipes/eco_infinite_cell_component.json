@@ -2,7 +2,7 @@
   "type": "neoecoae:integrated_working_station",
   "energy": 1000000,
   "inputFluid": {
-    "amount": 64000,
+    "amount": 5184000,
     "fluid": "neoecoae:cryotheum_solution"
   },
   "inputItems": [

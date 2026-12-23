@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Installed only when diagnostics are explicitly enabled before Forge starts. */
-@Mixin(value = NetworkStorage.class, remap = false)
+@Mixin(value = NetworkStorage.class)
 public abstract class NetworkStoragePerformanceMixin {
     @Inject(method = "insert", at = @At("HEAD"))
     private void neoecoae$countInsert(CallbackInfoReturnable<Long> cir) {

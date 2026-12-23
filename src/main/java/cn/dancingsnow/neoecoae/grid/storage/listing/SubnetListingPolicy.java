@@ -7,7 +7,6 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.List;
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.ModList;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /** A subnet may be folded only if its public listing is the sum of the mounted views. */
@@ -75,9 +74,8 @@ public final class SubnetListingPolicy {
                 if (!witnessed) return null;
             }
         } catch (ClassNotFoundException | LinkageError | SecurityException unavailable) { return null; }
-        if (!applied) return ModList.get().isLoaded("appliedenhancements") ? null : new SubnetListingPolicy(null, null, null);
-        String version = ModList.get().getModContainerById("appliedenhancements")
-                .map(mod -> mod.getModInfo().getVersion().toString()).orElse("");
+        if (!applied) return cn.dancingsnow.neoecoae.platform.NEPlatform.isLoaded("appliedenhancements") ? null : new SubnetListingPolicy(null, null, null);
+        String version = cn.dancingsnow.neoecoae.platform.NEPlatform.version("appliedenhancements");
         try {
             MethodHandle planningEnabled;
             switch (version) {

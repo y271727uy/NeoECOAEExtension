@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = SetStockAmountMenu.class, remap = false)
+@Mixin(value = SetStockAmountMenu.class)
 public abstract class SetStockAmountMenuMixin extends AEBaseMenu implements FluidHatchStockAmountMenu {
     @Shadow @Final private InterfaceLogicHost host;
     @Shadow private AEKey whatToStock;

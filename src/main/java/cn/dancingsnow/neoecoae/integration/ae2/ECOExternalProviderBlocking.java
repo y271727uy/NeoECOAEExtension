@@ -6,7 +6,6 @@ import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.util.IConfigManager;
 import appeng.helpers.patternprovider.PatternProviderLogic;
 import cn.dancingsnow.neoecoae.blocks.entity.LargeWorkstationPatternProvider;
-import cn.dancingsnow.neoecoae.integration.advanced_ae.ECOAdvancedAEPatternScaling;
 import cn.dancingsnow.neoecoae.integration.common.processing.ProcessingReflection;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -18,7 +17,7 @@ public final class ECOExternalProviderBlocking {
     public static boolean isEnabled(ICraftingProvider provider) {
         if (provider instanceof LargeWorkstationPatternProvider) return false;
         Object logic = provider;
-        if (!(logic instanceof PatternProviderLogic) && !ECOAdvancedAEPatternScaling.isProvider(logic)) {
+        if (!(logic instanceof PatternProviderLogic)) {
             try {
                 Method accessor = ProcessingReflection.publicNoArgMethod(provider.getClass(), "getLogic");
                 if (accessor != null) logic = accessor.invoke(provider);
@@ -30,9 +29,6 @@ public final class ECOExternalProviderBlocking {
         if (logic instanceof LargeWorkstationPatternProvider) return false;
         try {
             if (logic instanceof PatternProviderLogic ae2) return ae2.isBlocking();
-            if (ECOAdvancedAEPatternScaling.isProvider(logic)) {
-                return ECOAdvancedAEPatternScaling.isBlocking(logic);
-            }
             Method isBlocking = ProcessingReflection.publicNoArgMethod(logic.getClass(), "isBlocking");
             if (isBlocking != null && (isBlocking.getReturnType() == boolean.class || isBlocking.getReturnType() == Boolean.class)) {
                 return Boolean.TRUE.equals(isBlocking.invoke(logic));

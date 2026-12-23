@@ -10,8 +10,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.forgespi.locating.IModFile;
+import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 
 import java.io.BufferedReader;
@@ -78,8 +77,9 @@ public class NELangMergerProvider implements DataProvider {
 
     private List<Pair<String, JsonElement>> getAllLocalizationFiles() {
         List<Pair<String, JsonElement>> localizationFiles = new ArrayList<>();
-        IModFile file = ModList.get().getModFileById(modid).getFile();
-        try (Stream<Path> listDir = Files.list(file.findResource("assets", modid, "lang"))) {
+        Path langDir = FabricLoader.getInstance().getModContainer(modid).orElseThrow()
+            .findPath("assets/" + modid + "/lang/zh_cn.json").orElseThrow().getParent();
+        try (Stream<Path> listDir = Files.list(langDir)) {
             listDir.forEach(p -> {
                 String fileName = p.getFileName().toString();
                 if (!fileName.endsWith(".json") || fileName.equals("en_us.json") || fileName.equals("en_ud.json")) {

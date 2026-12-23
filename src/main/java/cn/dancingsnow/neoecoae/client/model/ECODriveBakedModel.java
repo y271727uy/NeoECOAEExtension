@@ -1,101 +1,42 @@
 package cn.dancingsnow.neoecoae.client.model;
 
-import appeng.client.render.DelegateBakedModel;
-import appeng.thirdparty.fabric.RenderContext;
 import cn.dancingsnow.neoecoae.blocks.storage.ECODriveBlock;
-import net.minecraft.client.renderer.RenderType;
+import java.util.List;
+import java.util.function.Supplier;
+import net.fabricmc.fabric.api.renderer.v1.model.ForwardingBakedModel;
+import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.List;
-
-public class ECODriveBakedModel extends DelegateBakedModel {
-    private static final RenderContext.QuadTransform[] FACING_TRANSFORM = new RenderContext.QuadTransform[Direction.values().length];
+/** Shows the empty or the filled bay, depending on whether the drive holds a cell. */
+public class ECODriveBakedModel extends ForwardingBakedModel {
     private final BakedModel driveFullBase;
 
-    static {
-        FACING_TRANSFORM[Direction.NORTH.ordinal()] = quad -> {
-            Vector3f pos = new Vector3f();
-            for (int i = 0; i < 4; i++) {
-                quad.copyPos(i, pos);
-                pos.y += 2 / 16f;
-                pos.x += 2 / 16f;
-                quad.pos(i, pos);
-            }
-            return false;
-        };
-        FACING_TRANSFORM[Direction.SOUTH.ordinal()] = quad -> {
-            Vector3f pos = new Vector3f();
-            for (int i = 0; i < 4; i++) {
-                quad.copyPos(i, pos);
-                pos.y += 2 / 16f;
-                pos.x += 14 / 16f;
-                pos.z += 16 / 16f;
-                quad.pos(i, pos);
-            }
-            return false;
-        };
-        FACING_TRANSFORM[Direction.EAST.ordinal()] = quad -> {
-            Vector3f pos = new Vector3f();
-            for (int i = 0; i < 4; i++) {
-                quad.copyPos(i, pos);
-                pos.y += 2 / 16f;
-                pos.x += 16 / 16f;
-                pos.z += 2 / 16f;
-                quad.pos(i, pos);
-            }
-            return false;
-        };
-        FACING_TRANSFORM[Direction.WEST.ordinal()] = quad -> {
-            Vector3f pos = new Vector3f();
-            for (int i = 0; i < 4; i++) {
-                quad.copyPos(i, pos);
-                pos.y += 2 / 16f;
-                pos.z += 14 / 16f;
-                quad.pos(i, pos);
-            }
-            return false;
-        };
-    }
-
-    protected ECODriveBakedModel(
-        BakedModel base,
-        BakedModel driveFullBase
-    ) {
-        super(base);
+    protected ECODriveBakedModel(BakedModel base, BakedModel driveFullBase) {
+        this.wrapped = base;
         this.driveFullBase = driveFullBase;
     }
 
+    private BakedModel selected(@Nullable BlockState state) {
+        return state != null && state.getValue(ECODriveBlock.HAS_CELL) ? driveFullBase : wrapped;
+    }
+
+    @Override public boolean isVanillaAdapter() { return wrapped.isVanillaAdapter() && driveFullBase.isVanillaAdapter(); }
+
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return ChunkRenderTypeSet.of(RenderType.cutout());
+    public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos,
+                               Supplier<RandomSource> random, RenderContext context) {
+        selected(state).emitBlockQuads(level, state, pos, random, context);
     }
 
     @Override
-    public List<BakedQuad> getQuads(
-        @Nullable BlockState state,
-        @Nullable Direction side,
-        RandomSource rand,
-        ModelData data,
-        @Nullable RenderType renderType
-    ) {
-        if (state == null) {
-            return super.getQuads(null, side, rand, data, renderType);
-        }
-        List<BakedQuad> quads = new ArrayList<>();
-        if (state.getValue(ECODriveBlock.HAS_CELL)) {
-            quads.addAll(driveFullBase.getQuads(state, side, rand, data, renderType));
-        } else {
-            quads.addAll(this.getBaseModel().getQuads(state, side, rand, data, renderType));
-        }
-        return quads;
+    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random) {
+        return selected(state).getQuads(state, side, random);
     }
 }

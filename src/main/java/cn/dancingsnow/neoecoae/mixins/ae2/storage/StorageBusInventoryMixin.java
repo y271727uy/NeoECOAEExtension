@@ -10,7 +10,7 @@ import cn.dancingsnow.neoecoae.grid.storage.transfer.StorageBusTransferFilter;
 import org.spongepowered.asm.mixin.Mixin;
 
 /** Tags the exact inventory mounted by storage buses, preserving their access and priority rules. */
-@Mixin(targets = "appeng.parts.storagebus.StorageBusPart$StorageBusInventory", remap = false)
+@Mixin(targets = "appeng.parts.storagebus.StorageBusPart$StorageBusInventory")
 public abstract class StorageBusInventoryMixin extends MEInventoryHandler implements StorageBusTransferFilter.StorageBusInventory {
     protected StorageBusInventoryMixin(MEStorage inventory) { super(inventory); }
 

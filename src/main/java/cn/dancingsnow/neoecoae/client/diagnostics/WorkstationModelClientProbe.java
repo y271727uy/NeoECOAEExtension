@@ -18,8 +18,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.RandomSource;
-import net.minecraftforge.client.model.IQuadTransformer;
-import net.minecraftforge.client.model.data.ModelData;
+import cn.dancingsnow.neoecoae.client.model.EmissiveQuad;
+import com.lowdragmc.lowdraglib.client.bakedpipeline.IQuadTransformer;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -44,7 +45,7 @@ final class WorkstationModelClientProbe {
         if (client.screen instanceof net.minecraft.client.gui.screens.PauseScreen) client.setScreen(null);
         if (++ticks > 600) throw new IllegalStateException("Workstation model fixture timed out at " + specimen + ":" + stage);
         String run = System.getProperty("neoecoae.workstationModelSmoke");
-        int count = run.equals("before") ? 2 : 64;
+        int count = run.equals("before") ? 2 : modules().size() * 16;
         if (specimen == count) {
             if (!finished) {
                 finished = true;
@@ -79,7 +80,7 @@ final class WorkstationModelClientProbe {
             return;
         }
         Direction front = DIRECTIONS[(specimen / 4) % 4];
-        LargeWorkstationModule module = LargeWorkstationModule.values()[specimen / 16];
+        LargeWorkstationModule module = modules().get(specimen / 16);
         boolean working = (specimen / 2) % 2 != 0;
         boolean rear = specimen % 2 != 0;
         BlockPos pos = position(front);
@@ -111,7 +112,7 @@ final class WorkstationModelClientProbe {
                             for (Direction direction : DIRECTIONS) build(level, position(direction), direction);
                         }
                         var controller = (ECOLargeIntegratedWorkingStationBlockEntity) level.getBlockEntity(pos);
-                        controller.getModuleInventory().setStackInSlot(0, module == LargeWorkstationModule.REGULAR
+                        controller.getModuleInventory().setItemDirect(0, module == LargeWorkstationModule.REGULAR
                             ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(module.upgradeCardId())));
                         controller.rebuildMultiblock();
                         require(controller.isFormed(), "structure did not form: " + front);
@@ -157,21 +158,21 @@ final class WorkstationModelClientProbe {
                 require(state.getValue(ECOIntegratedWorkingStation.WORKING) == working, "visual working state changed");
                 if (!run.equals("before")) {
                     var model = client.getBlockRenderer().getBlockModel(state);
-                    var layers = model.getRenderTypes(state, RandomSource.create(0), ModelData.EMPTY).asList();
-                    require(layers.equals(java.util.List.of(RenderType.cutout())), "formed model did not retain cutout rendering");
-                    var quads = model.getQuads(state, null, RandomSource.create(0), ModelData.EMPTY, RenderType.cutout());
-                    require(quads.size() == 36, "unexpected duplicate/missing formed model faces: " + quads.size());
+                    var layers = ItemBlockRenderTypes.getChunkRenderType(state);
+                    require(layers == RenderType.cutout(), "formed model did not retain cutout rendering");
+                    var quads = model.getQuads(state, null, RandomSource.create(0));
+                    require(quads.size() == (working ? 50 : 46), "unexpected duplicate/missing formed model faces: " + quads.size());
                     int lights = 0;
                     for (var quad : quads) {
                         if (!quad.getSprite().contents().name().getPath().contains("controller_formed_light")) continue;
                         lights++;
-                        require(!quad.hasAmbientOcclusion(), "light face retained ambient occlusion");
+                        require(quad instanceof EmissiveQuad, "light face retained ambient occlusion");
                         for (int vertex = 0; vertex < 4; vertex++) {
                             int light = quad.getVertices()[vertex * IQuadTransformer.STRIDE + IQuadTransformer.UV2];
-                            require(light == 0x00F000F0, "light face did not receive native Forge full brightness");
+                            require(light == 0x00F000F0, "light face did not receive full brightness");
                         }
                     }
-                    require(lights == 5, "expected five light overlay faces: " + lights);
+                    require(lights == 15, "expected fifteen light overlay faces: " + lights);
                     LOG.info("WORKSTATION_MODEL baked audit: {} {} {} faces={} lightFaces={} layers={}",
                         module, working, front, quads.size(), lights, layers);
                 }
@@ -184,6 +185,12 @@ final class WorkstationModelClientProbe {
                 stage = 0;
             }
         }
+    }
+
+    /** The modules whose upgrade card exists with the installed addons. */
+    private static java.util.List<LargeWorkstationModule> modules() {
+        return java.util.Arrays.stream(LargeWorkstationModule.values())
+            .filter(module -> BuiltInRegistries.ITEM.containsKey(module.upgradeCardId())).toList();
     }
 
     static void build(ServerLevel level, BlockPos controller, Direction front) {

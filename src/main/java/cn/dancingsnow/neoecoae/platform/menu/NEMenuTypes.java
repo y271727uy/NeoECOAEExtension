@@ -1,7 +1,7 @@
 /*
  * Adapted from Applied Energistics 2's MenuTypeBuilder, copyright (c) 2021
- * TeamAppliedEnergistics, licensed under LGPL-3.0-or-later. Keeps the Forge 1.20.1 locator/open protocol while leaving
- * registry ownership with NeoECOAE's DeferredRegister.
+ * TeamAppliedEnergistics, licensed under LGPL-3.0-or-later. Keeps AE2's locator/open protocol while leaving
+ * registry ownership with NeoECOAE.
  */
 package cn.dancingsnow.neoecoae.platform.menu;
 
@@ -10,6 +10,8 @@ import appeng.menu.MenuOpener;
 import appeng.menu.implementations.MenuTypeBuilder.MenuFactory;
 import appeng.menu.locator.MenuLocator;
 import appeng.menu.locator.MenuLocators;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -17,12 +19,10 @@ import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Nameable;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraftforge.common.extensions.IForgeMenuType;
-import net.minecraftforge.network.NetworkHooks;
 
 public final class NEMenuTypes {
     private NEMenuTypes() {}
@@ -42,7 +42,7 @@ public final class NEMenuTypes {
             this.id = id;
             this.factory = factory;
             this.hostInterface = hostInterface;
-            this.type = IForgeMenuType.create(this::fromNetwork);
+            this.type = new ExtendedScreenHandlerType<>(this::fromNetwork);
             MenuOpener.addOpener(type, this::open);
         }
 
@@ -61,19 +61,23 @@ public final class NEMenuTypes {
         }
 
         private boolean open(Player player, MenuLocator locator, boolean fromSubMenu) {
-            if (!(player instanceof ServerPlayer serverPlayer)) return false;
+            if (!(player instanceof ServerPlayer)) return false;
             I host = locator.locate(player, hostInterface);
             if (host == null) return false;
             Component title = host instanceof Nameable nameable && nameable.hasCustomName()
                     ? nameable.getCustomName() : Component.empty();
-            var provider = new SimpleMenuProvider((window, inventory, owner) -> {
-                M menu = factory.create(window, inventory, host);
-                menu.setLocator(locator);
-                return menu;
-            }, title);
-            NetworkHooks.openScreen(serverPlayer, provider, buffer -> {
-                MenuLocators.writeToPacket(buffer, locator);
-                buffer.writeBoolean(fromSubMenu);
+            player.openMenu(new ExtendedScreenHandlerFactory() {
+                @Override public Component getDisplayName() { return title; }
+                @Override public boolean shouldCloseCurrentScreen() { return false; }
+                @Override public AbstractContainerMenu createMenu(int window, Inventory inventory, Player owner) {
+                    M menu = factory.create(window, inventory, host);
+                    menu.setLocator(locator);
+                    return menu;
+                }
+                @Override public void writeScreenOpeningData(ServerPlayer target, FriendlyByteBuf buffer) {
+                    MenuLocators.writeToPacket(buffer, locator);
+                    buffer.writeBoolean(fromSubMenu);
+                }
             });
             return true;
         }

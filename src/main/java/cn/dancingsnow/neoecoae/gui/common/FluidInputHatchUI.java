@@ -12,6 +12,8 @@ import cn.dancingsnow.neoecoae.grid.crafting.display.format.DisplayNumbers;
 import cn.dancingsnow.neoecoae.gui.theme.AETextures;
 import cn.dancingsnow.neoecoae.gui.theme.ECOIcon;
 import cn.dancingsnow.neoecoae.gui.theme.NETextures;
+import cn.dancingsnow.neoecoae.platform.nbt.NEStacks;
+import cn.dancingsnow.neoecoae.platform.ui.TankFluidTransfer;
 import cn.dancingsnow.neoecoae.platform.ui.runtime.gui.slot.ItemHandlerSlot;
 import cn.dancingsnow.neoecoae.platform.ui.runtime.gui.sync.bindings.impl.DataBindingBuilder;
 import cn.dancingsnow.neoecoae.platform.ui.runtime.gui.sync.rpc.RPCEventBuilder;
@@ -40,7 +42,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerPlayer;
 import cn.dancingsnow.neoecoae.menu.FluidHatchStockAmount;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 
 /** The input hatch's optional ME stocking mode, hosted by the existing LDLib1 menu. */
 public final class FluidInputHatchUI {
@@ -74,7 +76,7 @@ public final class FluidInputHatchUI {
                 return fluidTooltip(getValue(), state.getValue().getLong("stored"));
             }
         };
-        legacy.bind(host.getFluidTankHandler(), 0);
+        legacy.bind(TankFluidTransfer.of(host.getFluidTankHandler()), 0);
         legacy.style(style -> style.backgroundTexture(NETextures.ITEM_SLOT));
         root.addChild(HostElements.absolute(legacy, 79, 31, 18, 18));
 
@@ -90,14 +92,14 @@ public final class FluidInputHatchUI {
                 return fluidTooltip(getValue(), state.getValue().getLong("stored"));
             }
         };
-        buffer.bind(host.getFluidTankHandler(), 0).setAllowClickFilled(true).setAllowClickDrained(true);
+        buffer.bind(TankFluidTransfer.of(host.getFluidTankHandler()), 0).setAllowClickFilled(true).setAllowClickDrained(true);
         buffer.amountLabel.setDisplay(false);
         network.addChild(HostElements.absolute(buffer, 79, 49, 18, 18));
 
         InventorySlots inventory = new InventorySlots().bind(player.getInventory());
         inventory.apply(slot -> slot.style(style -> style.backgroundTexture(IGuiTexture.EMPTY)));
         root.addChild(HostElements.absolute(inventory, 7, 74, 162, 76));
-        var upgradeSlot = new ItemHandlerSlot(host.getUpgrades().toItemHandler(), 0) {
+        var upgradeSlot = new ItemHandlerSlot(host.getUpgrades(), 0) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return host.canPlayerUse(player) && super.mayPlace(stack);
@@ -146,7 +148,7 @@ public final class FluidInputHatchUI {
                 FluidStack marked = host.getMarkedFluid();
                 GenericStack current = marked.isEmpty() ? null : new GenericStack(ECOKeyFactory.fluid(marked), host.getTargetAmount());
                 var updated = FluidHatchInterfaceConfig.click(current, player.containerMenu.getCarried(), button);
-                host.setMarkedFluid(updated == null ? FluidStack.EMPTY : ((AEFluidKey) updated.what()).toStack(1));
+                host.setMarkedFluid(updated == null ? FluidStack.EMPTY : NEStacks.fluid((AEFluidKey) updated.what(), 1));
                 host.setTargetAmount(updated == null ? 0 : updated.amount());
             }));
             addEventListener(UIEvents.MOUSE_DOWN, event -> {
@@ -157,7 +159,7 @@ public final class FluidInputHatchUI {
             // LDLib 1.0.33.b only provides the full constructor, without the newer setters.
             PhantomFluidWidget ghost = new PhantomFluidWidget(null, 0, 0, 0, 18, 18, () -> {
                 FluidStack fluid = FluidStack.loadFluidStackFromNBT(state.getValue().getCompound("marked"));
-                return com.lowdragmc.lowdraglib.side.fluid.FluidStack.create(fluid.getFluid(), fluid.getAmount(), fluid.getTag());
+                return TankFluidTransfer.toLdLib(fluid);
             }, fluid -> {
                 if (!canEdit(host, player, this) || !host.hasNetworkPullCard()) return;
                 host.setMarkedFluid(fluid == null || fluid.isEmpty() ? FluidStack.EMPTY : new FluidStack(fluid.getFluid(), 1, fluid.getTag()));

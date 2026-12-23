@@ -68,7 +68,8 @@ public final class ECOExactInventory extends ListCraftingInventory {
 
     private void set(AEKey key, PlannerAmount amount) {
         long window = amount.longValueSaturated();
-        if (window == 0) list.remove(key); else list.set(key, window);
+        // AE2 drops an entry that is set to zero.
+        list.set(key, window);
         if (amount.fitsLong()) wideAmounts.remove(key); else wideAmounts.put(key, amount);
     }
 

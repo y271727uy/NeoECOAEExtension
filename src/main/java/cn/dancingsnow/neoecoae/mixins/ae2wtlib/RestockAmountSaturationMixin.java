@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * any screen that renders inventory slot decorations. Saturate the result instead.
  */
 @Pseudo
-@Mixin(targets = "de.mari_023.ae2wtlib.wct.CraftingTerminalHandler", remap = false)
+@Mixin(targets = "de.mari_023.ae2wtlib.wct.CraftingTerminalHandler")
 public class RestockAmountSaturationMixin {
     @Inject(method = "getAccessibleAmount", at = @At("RETURN"), cancellable = true, require = 0)
     private void neoecoae$saturateAccessibleAmount(CallbackInfoReturnable<Long> cir) {

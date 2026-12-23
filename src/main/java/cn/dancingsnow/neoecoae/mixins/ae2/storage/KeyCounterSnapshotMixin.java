@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(value = KeyCounter.class, remap = false)
+@Mixin(value = KeyCounter.class)
 public abstract class KeyCounterSnapshotMixin implements KeyCounterSnapshotAccess {
     @Shadow @Final @Mutable private Reference2ObjectMap<Object, ?> lists;
 

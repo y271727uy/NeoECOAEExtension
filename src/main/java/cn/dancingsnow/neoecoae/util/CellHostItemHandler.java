@@ -1,9 +1,9 @@
 package cn.dancingsnow.neoecoae.util;
 
+import appeng.api.inventories.InternalInventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.IItemHandler;
 
-public class CellHostItemHandler implements IItemHandler {
+public class CellHostItemHandler implements InternalInventory {
     private final ICellHost host;
 
     public CellHostItemHandler(ICellHost host) {
@@ -11,8 +11,13 @@ public class CellHostItemHandler implements IItemHandler {
     }
 
     @Override
-    public int getSlots() {
+    public int size() {
         return 1;
+    }
+
+    @Override
+    public void setItemDirect(int slot, ItemStack stack) {
+        host.setCellStack(stack.isEmpty() ? null : stack);
     }
 
     @Override

@@ -1,5 +1,7 @@
 package cn.dancingsnow.neoecoae.gui.common;
 
+import appeng.api.stacks.AEKeyType;
+import appeng.api.stacks.AmountFormat;
 import cn.dancingsnow.neoecoae.api.storage.ECOCellType;
 import cn.dancingsnow.neoecoae.grid.crafting.amount.PlannerAmount;
 import cn.dancingsnow.neoecoae.grid.crafting.display.format.BigNumberFormatter;
@@ -69,6 +71,11 @@ public final class HostText {
 
     public static String expandedNumber(long value) {
         return DisplayNumbers.grouped(Math.max(0L, value));
+    }
+
+    /** A droplet amount written in buckets, such as "0.1 B". */
+    public static String fluid(long droplets) {
+        return AEKeyType.fluids().formatAmount(Math.max(0L, droplets), AmountFormat.FULL);
     }
 
     /** Exact byte counts for tooltips; unlike the panel labels this never uses a unit suffix. */

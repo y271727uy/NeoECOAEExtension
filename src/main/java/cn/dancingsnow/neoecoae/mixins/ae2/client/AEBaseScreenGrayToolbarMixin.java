@@ -8,10 +8,10 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(value = AEBaseScreen.class, remap = false)
+@Mixin(value = AEBaseScreen.class)
 public abstract class AEBaseScreenGrayToolbarMixin {
     @ModifyExpressionValue(method = "<init>",
-        at = @At(value = "NEW", target = "appeng/client/gui/widgets/VerticalButtonBar"), remap = false)
+        at = @At(value = "NEW", target = "appeng/client/gui/widgets/VerticalButtonBar"))
     private VerticalButtonBar neoecoae$useGrayCraftConfirmToolbar(VerticalButtonBar original) {
         if ((Object) this instanceof LargeIntegratedWorkingStationPatternProviderScreen) return new WorkstationInterfaceButtonBar();
         return original;

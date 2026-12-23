@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(value=UIFactory.class,remap=false)
+@Mixin(UIFactory.class)
 public abstract class UIFactoryMixin {
     @Redirect(method="initClientUI",at=@At(value="NEW",
         target="com/lowdragmc/lowdraglib/gui/modular/ModularUIGuiContainer"))

@@ -13,7 +13,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
@@ -119,7 +119,7 @@ public record IntegratedWorkingStationRecipe(List<SizedIngredient> inputItems, S
             for (int i = 0; i < size; i++) inputs.add(SizedIngredient.read(buffer));
             var fluid = SizedFluidIngredient.read(buffer);
             var recipe = new IntegratedWorkingStationRecipe(inputs, fluid, RecipeJson.readItem(buffer),
-                buffer.readFluidStack(), buffer.readVarInt(), id, buffer.readVarInt());
+                FluidStack.readFromPacket(buffer), buffer.readVarInt(), id, buffer.readVarInt());
             validate(recipe, maxInputs);
             return recipe;
         }
@@ -134,7 +134,7 @@ public record IntegratedWorkingStationRecipe(List<SizedIngredient> inputItems, S
             for (var input : recipe.inputItems()) input.write(buffer);
             recipe.inputFluid().write(buffer);
             RecipeJson.writeItem(buffer, recipe.itemOutput());
-            buffer.writeFluidStack(recipe.fluidOutput());
+            recipe.fluidOutput().writeToPacket(buffer);
             buffer.writeVarInt(recipe.energy());
             buffer.writeVarInt(recipe.processingTicks());
         }

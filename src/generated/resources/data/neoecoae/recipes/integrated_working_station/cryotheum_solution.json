@@ -2,11 +2,11 @@
   "type": "neoecoae:integrated_working_station",
   "energy": 1000,
   "fluidOutput": {
-    "amount": 1000,
+    "amount": 81000,
     "fluid": "neoecoae:cryotheum_solution"
   },
   "inputFluid": {
-    "amount": 1000,
+    "amount": 81000,
     "tag": "minecraft:water"
   },
   "inputItems": [
@@ -20,7 +20,7 @@
     },
     {
       "count": 2,
-      "tag": "forge:dusts/redstone"
+      "tag": "c:redstone_dusts"
     }
   ]
 }

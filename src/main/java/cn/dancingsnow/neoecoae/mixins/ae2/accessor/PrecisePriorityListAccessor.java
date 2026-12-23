@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 /** Read-only access avoids getItems(), which allocates a complete HashSet on every observation. */
-@Mixin(value = PrecisePriorityList.class, remap = false)
+@Mixin(value = PrecisePriorityList.class)
 public interface PrecisePriorityListAccessor {
     @Accessor("list") KeyCounter neoecoae$partitionKeys();
 }

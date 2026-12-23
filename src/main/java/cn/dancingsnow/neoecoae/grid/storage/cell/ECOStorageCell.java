@@ -278,8 +278,7 @@ public class ECOStorageCell implements IECOStorageMigrationCell,
 
     public static boolean canStoreKeyInsideStorageCell(AEKey what) {
         if (what instanceof AEItemKey itemKey) {
-            // Only probed, never mutated: skip the per-insert ItemStack copy.
-            var cellInv = StorageCells.getCellInventory(itemKey.getReadOnlyStack(), null);
+            var cellInv = StorageCells.getCellInventory(itemKey.toStack(), null);
             return cellInv == null || cellInv.canFitInsideCell();
         }
         return true;
@@ -561,7 +560,7 @@ public class ECOStorageCell implements IECOStorageMigrationCell,
     public void getAvailableStacks(KeyCounter out) {
         if (unavailableForOrdinaryAccess()) return;
         if (!storageData().canRead() || !storageAccess.claimed() && storageAccess.session() != null) return;
-        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = cn.dancingsnow.neoecoae.platform.NEPlatform.currentServer();
         if (listingCache == null || server == null || !server.isSameThread()) getMigrationStacks(out);
         else listingCache.append(this, out, this::getMigrationStacks);
     }

@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /** ME Requester has no confirmation menu through which it could opt into ECO's cycle planner. */
 @Pseudo
-@Mixin(targets = "com.almostreliable.merequester.requester.status.RequestState", remap = false)
+@Mixin(targets = "com.almostreliable.merequester.requester.status.RequestState")
 public class MERequesterPlanningMixin {
     @WrapOperation(method = "handle", at = @At(value = "INVOKE", target =
         "Lappeng/api/networking/crafting/ICraftingService;beginCraftingCalculation("

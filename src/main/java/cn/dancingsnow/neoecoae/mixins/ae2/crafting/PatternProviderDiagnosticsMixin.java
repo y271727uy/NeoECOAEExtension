@@ -39,7 +39,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Records successful targets and limits scaled offers to whole crafts on one side. */
 // INVOKE injectors must have a strictly higher priority than MAE2 1.x's
 // priority-1000 overwrite. Injection runs after method merging, against that transport.
-@Mixin(value = PatternProviderLogic.class, remap = false, priority = 1100)
+@Mixin(value = PatternProviderLogic.class, priority = 1100)
 public abstract class PatternProviderDiagnosticsMixin implements ECOPatternPushDiagnostics, ECOProcessingTargetProvider {
     @Shadow @Final private PatternProviderLogicHost host;
     @Shadow @Final private List<GenericStack> sendList;

@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(targets = "appeng.crafting.pattern.AECraftingPattern$Input", remap = false)
+@Mixin(targets = "appeng.crafting.pattern.AECraftingPattern$Input")
 public abstract class CraftingToolInputMixin {
     @Shadow @Final private int slot;
     @Shadow @Final private AECraftingPattern this$0;

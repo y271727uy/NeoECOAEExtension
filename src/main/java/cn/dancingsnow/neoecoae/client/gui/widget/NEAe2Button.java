@@ -24,6 +24,11 @@ public final class NEAe2Button extends Button {
         super(0, 0, 0, 0, message, onPress, DEFAULT_NARRATION);
     }
 
+    public void setSize(int width, int height) {
+        this.width = width;
+        this.height = height;
+    }
+
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         ResourceLocation texture = !active ? DISABLED : isHovered() ? HIGHLIGHTED : NORMAL;

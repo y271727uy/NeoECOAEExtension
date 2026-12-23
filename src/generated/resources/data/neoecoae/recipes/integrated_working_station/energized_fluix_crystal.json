@@ -2,17 +2,17 @@
   "type": "neoecoae:integrated_working_station",
   "energy": 62500,
   "inputFluid": {
-    "amount": 250,
+    "amount": 20250,
     "tag": "minecraft:water"
   },
   "inputItems": [
     {
       "count": 8,
-      "tag": "forge:dusts/energized_crystal"
+      "tag": "c:energized_crystal_dusts"
     },
     {
       "count": 8,
-      "tag": "forge:gems/fluix"
+      "tag": "c:fluix"
     }
   ],
   "itemOutput": {

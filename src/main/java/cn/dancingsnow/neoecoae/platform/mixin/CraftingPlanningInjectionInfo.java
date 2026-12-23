@@ -1,5 +1,6 @@
 package cn.dancingsnow.neoecoae.platform.mixin;
 
+import net.fabricmc.loader.api.FabricLoader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -13,7 +14,10 @@ import org.spongepowered.asm.mixin.transformer.MixinTargetContext;
 @InjectionInfo.AnnotationType(RouteCraftingPlanning.class)
 @InjectionInfo.HandlerPrefix("redirect")
 public final class CraftingPlanningInjectionInfo extends RedirectInjectionInfo {
-    private static final String CALCULATION = "(Lnet/minecraft/world/level/Level;"
+    // Bytecode seen here uses the runtime namespace: named in development, intermediary in a release JAR.
+    private static final String LEVEL = FabricLoader.getInstance().getMappingResolver()
+        .mapClassName("intermediary", "net.minecraft.class_1937").replace('.', '/');
+    private static final String CALCULATION = "(L" + LEVEL + ";"
         + "Lappeng/api/networking/crafting/ICraftingSimulationRequester;Lappeng/api/stacks/AEKey;"
         + "JLappeng/api/networking/crafting/CalculationStrategy;)Ljava/util/concurrent/Future;";
 
@@ -23,10 +27,10 @@ public final class CraftingPlanningInjectionInfo extends RedirectInjectionInfo {
 
     @Override
     protected void parseSelectors() {
-        // Mixin 0.8.5 excludes merged addon methods from wildcard selectors. Resolve explicit
+        // Mixin excludes merged addon methods from wildcard selectors. Resolve explicit
         // descriptors after the merge phase, then let its regular RedirectInjector replace nodes.
         // MixinExtras can therefore follow the replacement and bind the owning menu to Operation.
-        this.selectors.clear();
+        this.targets.clear();
         for (var candidate : this.classNode.methods) {
             if ((candidate.access & Opcodes.ACC_STATIC) != 0 || candidate.name.startsWith("<")
                     || candidate.name.equals("neoecoae$routeEcoPlanningRequest")) continue;
@@ -35,7 +39,7 @@ public final class CraftingPlanningInjectionInfo extends RedirectInjectionInfo {
                         && call.desc.equals(CALCULATION)
                         && (call.owner.equals("appeng/api/networking/crafting/ICraftingService")
                             || call.owner.equals("appeng/me/service/CraftingService"))) {
-                    this.selectors.add(new MemberInfo(candidate.name, null, candidate.desc));
+                    this.targets.addSelector(new MemberInfo(candidate.name, null, candidate.desc));
                     break;
                 }
             }

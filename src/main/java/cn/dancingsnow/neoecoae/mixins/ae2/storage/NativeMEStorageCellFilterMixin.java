@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = {
         "appeng.blockentity.storage.ChestBlockEntity$CellInventoryFilter",
         "appeng.blockentity.storage.DriveBlockEntity$CellValidInventoryFilter"
-}, remap = false)
+})
 public abstract class NativeMEStorageCellFilterMixin {
     @Inject(method = "allowInsert", at = @At("HEAD"), cancellable = true)
     private void neoecoae$rejectEcoStorageCells(InternalInventory inventory, int slot, ItemStack stack,

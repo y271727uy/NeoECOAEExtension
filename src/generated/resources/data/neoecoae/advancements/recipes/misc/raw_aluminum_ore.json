@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "tag": "forge:storage_blocks/raw_aluminum"
+            "tag": "c:raw_aluminum_blocks"
           }
         ]
       },

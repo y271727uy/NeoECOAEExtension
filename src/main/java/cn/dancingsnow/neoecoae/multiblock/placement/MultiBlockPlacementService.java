@@ -16,11 +16,8 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.BlockSnapshot;
-import net.minecraftforge.event.level.BlockEvent;
+import com.google.common.collect.Iterables;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -46,7 +43,7 @@ public final class MultiBlockPlacementService {
         for(var pos:positions)if(!level.hasChunkAt(pos)||!level.mayInteract(player,pos))return false;
         boolean changed=false;
         for(var pos:positions){
-            if(net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level,player.gameMode.getGameModeForPlayer(),player,pos)==-1)continue;
+            if(!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level,player,pos,level.getBlockState(pos),level.getBlockEntity(pos)))continue;
             var before=java.util.Collections.newSetFromMap(new IdentityHashMap<net.minecraft.world.entity.item.ItemEntity,Boolean>());
             var box=new net.minecraft.world.phys.AABB(pos).inflate(1);
             before.addAll(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,box));
@@ -184,7 +181,7 @@ public final class MultiBlockPlacementService {
         return true;
     }
 
-    /** Uses the same nested-inventory lookup as admission and consumption. */
+    /** Uses the same lookup as admission and consumption. */
     public static Component missingItemsMessage(Player player, List<RequiredItem> requiredItems) {
         var missing = Component.empty();
         for (RequiredItem required : requiredItems) {
@@ -207,18 +204,23 @@ public final class MultiBlockPlacementService {
         return Component.translatable("gui.neoecoae.multiblock.build_space_blocked", pos.getX(), pos.getY(), pos.getZ());
     }
 
+    /** Fabric has no lookup for inventories nested inside items, so only the player's own slots count. */
     public static int countMatchingItems(Player player, ItemStack target) {
-        Set<IItemHandler> visitedHandlers = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-        return countMatchingItems(player.getInventory().items, target, visitedHandlers)
-            + countMatchingItems(player.getInventory().offhand, target, visitedHandlers);
+        int count = 0;
+        for (ItemStack stack : carriedStacks(player)) {
+            if (ItemStack.isSameItemSameTags(stack, target)) count += stack.getCount();
+        }
+        return count;
     }
 
     private static boolean consumeRequiredItem(Player player, ItemStack requiredItem) {
-        Set<IItemHandler> visitedHandlers = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         int remaining = requiredItem.getCount();
-        remaining = consumeFromList(player.getInventory().items, requiredItem, remaining, visitedHandlers);
-        if (remaining > 0) {
-            remaining = consumeFromList(player.getInventory().offhand, requiredItem, remaining, visitedHandlers);
+        for (ItemStack stack : carriedStacks(player)) {
+            if (remaining <= 0) break;
+            if (!ItemStack.isSameItemSameTags(stack, requiredItem)) continue;
+            int taken = Math.min(stack.getCount(), remaining);
+            stack.shrink(taken);
+            remaining -= taken;
         }
         if (remaining > 0) {
             return false;
@@ -227,81 +229,8 @@ public final class MultiBlockPlacementService {
         return true;
     }
 
-    private static int countMatchingItems(List<ItemStack> stacks, ItemStack target, Set<IItemHandler> visitedHandlers) {
-        int count = 0;
-        for (ItemStack stack : stacks) {
-            count += countMatchingItems(stack, target, visitedHandlers);
-        }
-        return count;
-    }
-
-    private static int countMatchingItems(ItemStack stack, ItemStack target, Set<IItemHandler> visitedHandlers) {
-        if (stack.isEmpty()) {
-            return 0;
-        }
-
-        int count = ItemStack.isSameItemSameTags(stack, target) ? stack.getCount() : 0;
-        IItemHandler itemHandler = stack.getCapability(ForgeCapabilities.ITEM_HANDLER).orElse(null);
-        if (itemHandler == null || !visitedHandlers.add(itemHandler)) {
-            return count;
-        }
-
-        for (int slot = 0; slot < itemHandler.getSlots(); slot++) {
-            count += countMatchingItems(itemHandler.getStackInSlot(slot), target, visitedHandlers);
-        }
-        return count;
-    }
-
-    private static int consumeFromList(List<ItemStack> stacks, ItemStack target, int remaining, Set<IItemHandler> visitedHandlers) {
-        for (ItemStack stack : stacks) {
-            if (remaining <= 0) {
-                return 0;
-            }
-            remaining = consumeFromStack(stack, target, remaining, visitedHandlers);
-        }
-        return remaining;
-    }
-
-    private static int consumeFromStack(ItemStack stack, ItemStack target, int remaining, Set<IItemHandler> visitedHandlers) {
-        if (remaining <= 0 || stack.isEmpty()) {
-            return remaining;
-        }
-
-        if (ItemStack.isSameItemSameTags(stack, target)) {
-            int taken = Math.min(stack.getCount(), remaining);
-            stack.shrink(taken);
-            remaining -= taken;
-            if (remaining <= 0) {
-                return 0;
-            }
-        }
-
-        IItemHandler itemHandler = stack.getCapability(ForgeCapabilities.ITEM_HANDLER).orElse(null);
-        if (itemHandler == null || !visitedHandlers.add(itemHandler)) {
-            return remaining;
-        }
-
-        for (int slot = 0; slot < itemHandler.getSlots(); slot++) {
-            if (remaining <= 0) {
-                return 0;
-            }
-
-            ItemStack slotStack = itemHandler.getStackInSlot(slot);
-            if (slotStack.isEmpty()) {
-                continue;
-            }
-            if (ItemStack.isSameItemSameTags(slotStack, target)) {
-                int toExtract = Math.min(slotStack.getCount(), remaining);
-                ItemStack extracted = itemHandler.extractItem(slot, toExtract, false);
-                remaining -= extracted.getCount();
-                if (remaining <= 0) {
-                    return 0;
-                }
-            }
-
-            remaining = consumeFromStack(itemHandler.getStackInSlot(slot), target, remaining, visitedHandlers);
-        }
-        return remaining;
+    private static Iterable<ItemStack> carriedStacks(Player player) {
+        return Iterables.concat(player.getInventory().items, player.getInventory().offhand);
     }
 
     private static void mergeItem(List<RequiredItem> requiredItems, ItemStack toAdd) {
@@ -317,22 +246,12 @@ public final class MultiBlockPlacementService {
 
     private static boolean placeWithPermissionCheck(ServerLevel level, WorldPlannedBlock worldBlock, ServerPlayer player) {
         BlockPos pos = worldBlock.worldPos();
-        BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos, Block.UPDATE_ALL);
-        BlockState placedAgainst = level.getBlockState(pos.below());
-        if (!level.setBlock(pos, worldBlock.targetState(), Block.UPDATE_ALL)) {
-            return false;
-        }
-        BlockEvent.EntityPlaceEvent event = new BlockEvent.EntityPlaceEvent(snapshot, placedAgainst, player);
-        MinecraftForge.EVENT_BUS.post(event);
-        if (event.isCanceled()) {
-            snapshot.restore();
-            return false;
-        }
-        return true;
+        // Fabric has no cancellable placement event; this covers spawn protection, the world border and mods hooking it.
+        return level.mayInteract(player, pos) && level.setBlock(pos, worldBlock.targetState(), Block.UPDATE_ALL);
     }
 
     private static void playPlacementSound(ServerLevel level, WorldPlannedBlock worldBlock) {
-        SoundType soundType = worldBlock.targetState().getSoundType(level, worldBlock.worldPos(), null);
+        SoundType soundType = worldBlock.targetState().getSoundType();
         level.playSound(
             null,
             worldBlock.worldPos(),

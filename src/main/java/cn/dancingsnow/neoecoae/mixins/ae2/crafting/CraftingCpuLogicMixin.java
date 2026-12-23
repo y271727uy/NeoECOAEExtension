@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Tags AE2 CPU job-start notifications with their source network so pinned rows do not leak across networks. */
-@Mixin(value = CraftingCpuLogic.class, remap = false)
+@Mixin(value = CraftingCpuLogic.class)
 public abstract class CraftingCpuLogicMixin {
     @Shadow
     @Final

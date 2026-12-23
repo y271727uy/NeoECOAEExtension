@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 /** Updates shared quantities without reconstructing a fork's additional summary fields. */
-@Mixin(value = CraftingPlanSummaryEntry.class, remap = false)
+@Mixin(value = CraftingPlanSummaryEntry.class)
 public interface CraftingPlanSummaryEntryAccessor {
     @Mutable
     @Accessor("missingAmount")

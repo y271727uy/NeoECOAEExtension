@@ -38,8 +38,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.items.ItemStackHandler;
+
+import net.minecraft.server.MinecraftServer;
 import org.slf4j.LoggerFactory;
 
 /** Opt-in, source-backed 20.4.2 format fixtures through actual Forge/LDLib block-entity lifecycles. */
@@ -51,10 +51,10 @@ public final class Legacy2042ServerProbe {
     private static final int HIGH_SLOT = 449;
     private Legacy2042ServerProbe() {}
 
-    public static void started(ServerStartedEvent event) {
+    public static void started(MinecraftServer server) {
         String phase = System.getProperty("neoecoae.legacy2042Smoke", "");
-        if (net.minecraftforge.fml.loading.FMLEnvironment.production || phase.isEmpty()) return;
-        var server = event.getServer();
+        if (!cn.dancingsnow.neoecoae.platform.NEPlatform.isDevelopment() || phase.isEmpty()) return;
+
         try {
             Path root = server.getWorldPath(LevelResource.ROOT);
             check(root.toAbsolutePath().normalize().toString().contains("legacy-2042-acceptance-"), "Use a dedicated legacy-2042-acceptance-* world");
@@ -76,10 +76,6 @@ public final class Legacy2042ServerProbe {
     private static void run(MinecraftServer server, String phase, Path root) throws Exception {
         if (phase.startsWith("missing-")) {
             missingEntries(server, phase, root);
-            return;
-        }
-        if (phase.startsWith("omni-")) {
-            cn.dancingsnow.neoecoae.integration.ae2omnicells.OmniCellCompatibilityProbe.run(server, root, phase);
             return;
         }
         if (phase.startsWith("player-")) {
@@ -348,8 +344,11 @@ public final class Legacy2042ServerProbe {
         var controller = (ECOStorageSystemBlockEntity) world.getBlockEntity(CONTROLLER);
         CompoundTag legacyController = new CompoundTag(); legacyController.putString("infiniteHostMode", "formed_infinite");
         legacyController.putUUID("infiniteDomainId", domain); legacyController.putInt("priority", 17);
-        ItemStackHandler components = new ItemStackHandler(1); components.setStackInSlot(0, NEItems.ECO_INFINITE_CELL_COMPONENT.asStack(64));
-        legacyController.put("infiniteComponentSlot", components.serializeNBT()); controller.load(legacyController);
+        // The layout Forge's one-slot ItemStackHandler wrote in 20.4.2.
+        CompoundTag component = NEItems.ECO_INFINITE_CELL_COMPONENT.asStack(64).save(new CompoundTag()); component.putInt("Slot", 0);
+        ListTag componentItems = new ListTag(); componentItems.add(component);
+        CompoundTag components = new CompoundTag(); components.putInt("Size", 1); components.put("Items", componentItems);
+        legacyController.put("infiniteComponentSlot", components); controller.load(legacyController);
         prepareBlockedRestore(world, root, fixture, ordinary, infinite);
         return fixture;
     }

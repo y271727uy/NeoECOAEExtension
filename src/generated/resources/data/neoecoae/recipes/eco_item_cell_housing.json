@@ -6,10 +6,10 @@
       "item": "neoecoae:crystal_matrix"
     },
     "B": {
-      "tag": "forge:dusts/redstone"
+      "tag": "c:redstone_dusts"
     },
     "C": {
-      "tag": "forge:ingots/aluminum"
+      "tag": "c:aluminum_ingots"
     }
   },
   "pattern": [

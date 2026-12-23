@@ -14,7 +14,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 
 public record CoolingRecipe(SizedFluidIngredient input, FluidStack output, int coolant, int maxOverclock,
                             ResourceLocation id) implements Recipe<CoolingRecipe.Input> {
@@ -38,8 +38,10 @@ public record CoolingRecipe(SizedFluidIngredient input, FluidStack output, int c
     @Override public ResourceLocation getId() { return id; }
     @Override public RecipeSerializer<?> getSerializer() { return NERecipeTypes.COOLING_SERIALIZER.get(); }
     @Override public RecipeType<?> getType() { return NERecipeTypes.COOLING.get(); }
-    public int inputAmount() { return input.amount(); }
-    public int outputAmount() { return output.getAmount(); }
+    /** Droplets. */
+    public long inputAmount() { return input.amount(); }
+    /** Droplets. */
+    public long outputAmount() { return output.getAmount(); }
 
     public static class Serializer implements RecipeSerializer<CoolingRecipe> {
         @Override public CoolingRecipe fromJson(ResourceLocation id, JsonObject json) {
@@ -57,13 +59,13 @@ public record CoolingRecipe(SizedFluidIngredient input, FluidStack output, int c
         }
 
         @Override public CoolingRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-            return new CoolingRecipe(SizedFluidIngredient.read(buffer), buffer.readFluidStack(),
+            return new CoolingRecipe(SizedFluidIngredient.read(buffer), FluidStack.readFromPacket(buffer),
                 buffer.readVarInt(), buffer.readVarInt(), id);
         }
 
         @Override public void toNetwork(FriendlyByteBuf buffer, CoolingRecipe recipe) {
             recipe.input().write(buffer);
-            buffer.writeFluidStack(recipe.output());
+            recipe.output().writeToPacket(buffer);
             buffer.writeVarInt(recipe.coolant());
             buffer.writeVarInt(recipe.maxOverclock());
         }

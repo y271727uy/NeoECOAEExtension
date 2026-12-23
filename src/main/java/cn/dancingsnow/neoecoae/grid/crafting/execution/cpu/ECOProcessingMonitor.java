@@ -12,7 +12,7 @@ import cn.dancingsnow.neoecoae.api.me.attachment.ECOCraftingJobAttachmentRegistr
 import cn.dancingsnow.neoecoae.api.me.diagnostics.ECOProcessingTargetProvider.Target;
 import cn.dancingsnow.neoecoae.api.me.lifecycle.ECOCraftingDispatchEvent;
 import cn.dancingsnow.neoecoae.api.me.lifecycle.ECOCraftingJobResult;
-import cn.dancingsnow.neoecoae.integration.gregtech.ECOGregTechMachineStatus;
+import cn.dancingsnow.neoecoae.integration.common.processing.ECOMachineStatusScan;
 import cn.dancingsnow.neoecoae.grid.crafting.display.processing.ECOProcessingProgress;
 import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
@@ -61,7 +61,7 @@ public final class ECOProcessingMonitor implements ECOCraftingJobAttachment {
     public void dispatched(ECOCraftingDispatchEvent event) {
         try {
             bind(event.job().craftingJobId());
-            var destinations = ECOGregTechMachineStatus.targets(event.provider());
+            var destinations = ECOMachineStatusScan.targets(event.provider());
             for (var output : event.pattern().getOutputs()) {
                 if (output.amount() <= 0) continue;
                 for (Target target : destinations) observe(output.what(), target);
@@ -104,7 +104,7 @@ public final class ECOProcessingMonitor implements ECOCraftingJobAttachment {
         var survey = surveys.computeIfAbsent(output, Survey::new);
         survey.requestedTick = tick;
         if (survey.scan == null && tick >= survey.nextTick) {
-            survey.scan = new ECOGregTechMachineStatus.Scan(destinations, output, jobId);
+            survey.scan = new ECOMachineStatusScan(destinations, output, jobId);
         }
         if (survey.scan != null && !survey.queued) {
             pending.addLast(survey);
@@ -240,7 +240,7 @@ public final class ECOProcessingMonitor implements ECOCraftingJobAttachment {
 
     private static final class Survey {
         public final AEKey output;
-        public ECOGregTechMachineStatus.Scan scan;
+        public ECOMachineStatusScan scan;
         public ECOProcessingProgress published = ECOProcessingProgress.EMPTY;
         public List<Target> machineTargets = List.of();
         public long nextTick, requestedTick, previewTick = Long.MIN_VALUE;

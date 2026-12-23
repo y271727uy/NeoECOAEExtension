@@ -66,8 +66,7 @@ public final class ECOMolecularBatchVerification {
             var returned = remainders.get(slot);
             if (returned.isEmpty()) continue;
             var input = inputs.get(slot);
-            if (input.isEmpty() || !input.hasCraftingRemainingItem()
-                    || !ItemStack.matches(input.getCraftingRemainingItem(), returned)) return false;
+            if (input.isEmpty() || !ItemStack.matches(input.getRecipeRemainder(), returned)) return false;
             if (inputs.stream().anyMatch(in -> !in.isEmpty() && ItemStack.isSameItem(in, returned))) {
                 return false; // Includes reusable catalysts and damage/NBT transitions, even across grid slots.
             }

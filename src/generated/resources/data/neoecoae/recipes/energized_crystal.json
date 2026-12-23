@@ -3,7 +3,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "tag": "forge:storage_blocks/energized_crystal"
+      "tag": "c:energized_crystal_blocks"
     }
   ],
   "result": {

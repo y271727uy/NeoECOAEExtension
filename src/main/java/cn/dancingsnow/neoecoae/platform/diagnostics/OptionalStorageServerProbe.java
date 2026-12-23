@@ -33,8 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.fml.ModList;
+import net.minecraft.server.MinecraftServer;
 import org.slf4j.LoggerFactory;
 
 /** Opt-in registration, recipe, storage and cold-reload acceptance in an isolated server world. */
@@ -44,7 +43,7 @@ public final class OptionalStorageServerProbe {
     private OptionalStorageServerProbe() {}
 
     private record Family(String channel, String housing, List<String> cells, List<String> mods) {
-        boolean enabled() { return mods.stream().allMatch(ModList.get()::isLoaded); }
+        boolean enabled() { return mods.stream().allMatch(cn.dancingsnow.neoecoae.platform.NEPlatform::isLoaded); }
     }
 
     private static Family tiered(String channel, String prefix, String housing, String... mods) {
@@ -93,12 +92,12 @@ public final class OptionalStorageServerProbe {
         return families;
     }
 
-    public static void started(ServerStartedEvent event) {
+    public static void started(MinecraftServer server) {
         String phase = System.getProperty("neoecoae.optionalStorageSmoke", "");
         if (phase.isEmpty()) return;
-        MinecraftServer server = event.getServer();
+
         // A production installation needs an explicit marker in the selected acceptance world as well.
-        if (net.minecraftforge.fml.loading.FMLEnvironment.production
+        if (!cn.dancingsnow.neoecoae.platform.NEPlatform.isDevelopment()
             && !Files.isRegularFile(server.getWorldPath(LevelResource.ROOT)
                 .resolve("neoecoae-optional-storage-acceptance"))) return;
         try {

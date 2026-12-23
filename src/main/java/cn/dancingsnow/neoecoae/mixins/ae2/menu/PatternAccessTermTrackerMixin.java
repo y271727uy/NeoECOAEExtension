@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import java.util.ArrayList;
 import java.util.function.Function;
 
-@Mixin(targets = "appeng.menu.implementations.PatternAccessTermMenu$ContainerTracker", remap = false)
+@Mixin(targets = "appeng.menu.implementations.PatternAccessTermMenu$ContainerTracker")
 public abstract class PatternAccessTermTrackerMixin {
     @Unique private static final int NEOECOAE_SLOTS_PER_PACKET = 128;
 

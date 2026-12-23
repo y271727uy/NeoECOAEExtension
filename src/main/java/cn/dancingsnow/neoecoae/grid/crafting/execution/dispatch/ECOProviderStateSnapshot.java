@@ -47,5 +47,8 @@ public interface ECOProviderStateSnapshot {
     /** Exposes mounted node provider snapshots from AE2's provider registry. */
     interface Container {
         @Nullable ECOProviderStateSnapshot neoecoae$nodeState(@Nullable IGridNode node);
+
+        /** Changes whenever a provider is added, removed or refreshed. */
+        long neoecoae$providerRevision();
     }
 }

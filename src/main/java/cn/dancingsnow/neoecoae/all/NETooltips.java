@@ -14,7 +14,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+
 
 import java.util.List;
 import java.util.Set;
@@ -40,10 +40,7 @@ public class NETooltips {
         NEBlocks.COMPUTATION_SYSTEM_L9.asItem()
     );
 
-    public static void register(ItemTooltipEvent event) {
-        ItemStack stack = event.getItemStack();
-        List<Component> tooltip = event.getToolTip();
-        TooltipFlag flags = event.getFlags();
+    public static void append(ItemStack stack, TooltipFlag flags, List<Component> tooltip) {
         if (LargeWorkstationModule.isUpgradeCard(stack)) {
             LargeWorkstationModule module = LargeWorkstationModule.fromUpgradeCard(stack);
             tooltip.add(Component.translatable("gui.neoecoae.workstation.module_card_install").withStyle(ChatFormatting.GRAY));

@@ -6,7 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 /** Carries fractional coolant byproducts across processing ticks and batches. */
@@ -16,23 +16,23 @@ final class LargeWorkstationCoolingOutput {
     private final Map<ResourceLocation, Remainder> remainders = new HashMap<>();
 
     @Nullable
-    Plan plan(ResourceLocation recipeId, FluidStack output, int recipeInput, int recipeOutput, int coolantConsumed) {
+    Plan plan(ResourceLocation recipeId, FluidStack output, long recipeInput, long recipeOutput, long coolantConsumed) {
         if (output.isEmpty()) return new Plan(recipeId, null, FluidStack.EMPTY);
         if (recipeInput <= 0 || recipeOutput <= 0 || coolantConsumed <= 0) return null;
 
         Remainder previous = remainders.get(recipeId);
         if (previous != null && (previous.recipeInput != recipeInput || previous.recipeOutput != recipeOutput
             || !previous.fluid.isFluidEqual(output))) previous = null;
-        int oldAmount = previous == null ? 0 : previous.amount;
-        long numerator = (long) recipeOutput * coolantConsumed + oldAmount;
+        long oldAmount = previous == null ? 0 : previous.amount;
+        if (recipeOutput > (Long.MAX_VALUE - oldAmount) / coolantConsumed) return null;
+        long numerator = recipeOutput * coolantConsumed + oldAmount;
         long produced = numerator / recipeInput;
-        if (produced > Integer.MAX_VALUE) return null;
-        int remainder = (int) (numerator % recipeInput);
+        long remainder = numerator % recipeInput;
         if (remainder > 0 && previous == null && !remainders.containsKey(recipeId)
             && remainders.size() >= MAX_REMAINDERS) return null;
         Remainder next = remainder == 0 ? null : new Remainder(recipeInput, recipeOutput, copy(output, 1), remainder);
         return new Plan(recipeId, next,
-            produced == 0 ? FluidStack.EMPTY : copy(output, (int) produced));
+            produced == 0 ? FluidStack.EMPTY : copy(output, produced));
     }
 
     void commit(Plan plan) {
@@ -45,10 +45,10 @@ final class LargeWorkstationCoolingOutput {
         for (var entry : remainders.entrySet()) {
             CompoundTag value = new CompoundTag();
             value.putString("recipe", entry.getKey().toString());
-            value.putInt("recipeInput", entry.getValue().recipeInput);
-            value.putInt("recipeOutput", entry.getValue().recipeOutput);
+            value.putLong("recipeInput", entry.getValue().recipeInput);
+            value.putLong("recipeOutput", entry.getValue().recipeOutput);
             value.put("fluid", entry.getValue().fluid.writeToNBT(new CompoundTag()));
-            value.putInt("amount", entry.getValue().amount);
+            value.putLong("amount", entry.getValue().amount);
             entries.add(value);
         }
         tag.put(TAG_KEY, entries);
@@ -60,9 +60,9 @@ final class LargeWorkstationCoolingOutput {
         for (int i = 0; i < Math.min(entries.size(), MAX_REMAINDERS); i++) {
             CompoundTag value = entries.getCompound(i);
             ResourceLocation id = ResourceLocation.tryParse(value.getString("recipe"));
-            int recipeInput = value.getInt("recipeInput");
-            int recipeOutput = value.getInt("recipeOutput");
-            int amount = value.getInt("amount");
+            long recipeInput = value.getLong("recipeInput");
+            long recipeOutput = value.getLong("recipeOutput");
+            long amount = value.getLong("amount");
             if (!value.contains("fluid", Tag.TAG_COMPOUND)) continue;
             FluidStack fluid;
             try {
@@ -81,12 +81,12 @@ final class LargeWorkstationCoolingOutput {
         Plan { output = output.copy(); }
     }
 
-    private static FluidStack copy(FluidStack fluid, int amount) {
+    private static FluidStack copy(FluidStack fluid, long amount) {
         FluidStack copy = fluid.copy();
         copy.setAmount(amount);
         return copy;
     }
 
-    private record Remainder(int recipeInput, int recipeOutput, FluidStack fluid, int amount) {
+    private record Remainder(long recipeInput, long recipeOutput, FluidStack fluid, long amount) {
     }
 }

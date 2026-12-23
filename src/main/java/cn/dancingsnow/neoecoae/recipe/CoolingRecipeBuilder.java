@@ -11,7 +11,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import cn.dancingsnow.neoecoae.platform.recipe.SizedFluidIngredient;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +34,7 @@ public class CoolingRecipeBuilder implements RecipeBuilder {
         return this;
     }
 
-    public CoolingRecipeBuilder input(TagKey<Fluid> tag, int amount) {
+    public CoolingRecipeBuilder input(TagKey<Fluid> tag, long amount) {
         return input(SizedFluidIngredient.of(tag, amount));
     }
 
@@ -42,15 +42,15 @@ public class CoolingRecipeBuilder implements RecipeBuilder {
         return input(SizedFluidIngredient.of(stack));
     }
 
-    public CoolingRecipeBuilder input(Fluid fluid, int amount) {
+    public CoolingRecipeBuilder input(Fluid fluid, long amount) {
         return input(new FluidStack(fluid, amount));
     }
 
-    public CoolingRecipeBuilder output(Holder<Fluid> fluid, int amount) {
+    public CoolingRecipeBuilder output(Holder<Fluid> fluid, long amount) {
         return output(fluid.value(), amount);
     }
 
-    public CoolingRecipeBuilder output(Fluid fluid, int amount) {
+    public CoolingRecipeBuilder output(Fluid fluid, long amount) {
         return output(new FluidStack(fluid, amount));
     }
 

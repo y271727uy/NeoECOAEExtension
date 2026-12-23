@@ -15,7 +15,7 @@ final class ComputationScrollbar extends UIElement {
     static final int WIDTH = 12, THUMB_HEIGHT = 15;
     static final int SMALL_WIDTH = 7, THIN_WIDTH = 6;
     // AE2's scrollbar is a client class; the dedicated-server copy of this tree only tracks the published value.
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     private Scrollbar scrollbar;
     private final IntConsumer onScroll;
     private final boolean thin;
@@ -41,12 +41,12 @@ final class ComputationScrollbar extends UIElement {
         this.onScroll = onScroll;
         this.thin = thin;
         HostElements.absolute(this, x, y, width, height);
-        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+        if (cn.dancingsnow.neoecoae.platform.NEPlatform.isClient()) {
             initializeClient(owner, height, small);
         }
     }
 
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     private void initializeClient(UIElement owner, int height, boolean small) {
         scrollbar = new Scrollbar(clientStyle(small));
         scrollbar.setHeight(height).setCaptureMouseWheel(false);
@@ -80,12 +80,12 @@ final class ComputationScrollbar extends UIElement {
 
     void resize(int height) {
         layout(layout -> layout.height(height));
-        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+        if (cn.dancingsnow.neoecoae.platform.NEPlatform.isClient()) {
             resizeClient(height);
         }
     }
 
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     private void resizeClient(int height) {
         scrollbar.setHeight(height);
     }
@@ -93,12 +93,12 @@ final class ComputationScrollbar extends UIElement {
     void update(int value, int max, int pageSize) {
         this.max = Math.max(0, max);
         published = Math.max(0, Math.min(value, this.max));
-        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+        if (cn.dancingsnow.neoecoae.platform.NEPlatform.isClient()) {
             updateClient(value, pageSize);
         }
     }
 
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     private void updateClient(int value, int pageSize) {
         scrollbar.setRange(0, max, pageSize);
         scrollbar.setCurrentScroll(value);
@@ -106,7 +106,7 @@ final class ComputationScrollbar extends UIElement {
     }
 
     @Override
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     public void drawBackgroundAdditional(GUIContext context) {
         position();
         if (pressed) {
@@ -126,7 +126,7 @@ final class ComputationScrollbar extends UIElement {
             new Point(Math.round(context.mouseX), Math.round(context.mouseY)));
     }
 
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     private void drawThin(GUIContext context) {
         int left = Math.round(getPositionX()) + 1, top = Math.round(getPositionY()) + 1;
         int travel = Math.max(0, Math.round(getSizeHeight()) - 2 - THUMB_HEIGHT);
@@ -136,18 +136,18 @@ final class ComputationScrollbar extends UIElement {
         context.graphics.fill(left, thumbY + 1, left + THIN_WIDTH - 2, thumbY + THUMB_HEIGHT - 1, body);
     }
 
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     private void position() {
         scrollbar.setPosition(new Point(Math.round(getPositionX()), Math.round(getPositionY())));
     }
 
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     private void release() {
         scrollbar.onMouseUp(new Point(0, 0), 0);
         pressed = false;
     }
 
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     private void publish() {
         int value = scrollbar.getCurrentScroll();
         if (value != published) {
@@ -156,12 +156,12 @@ final class ComputationScrollbar extends UIElement {
         }
     }
 
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     private static Point mouse(UIEvent event) {
         return new Point(Math.round(event.x), Math.round(event.y));
     }
 
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     private static Scrollbar.Style clientStyle(boolean small) {
         return small ? Scrollbar.SMALL : cn.dancingsnow.neoecoae.client.gui.widget.NEScrollbars.BIG;
     }

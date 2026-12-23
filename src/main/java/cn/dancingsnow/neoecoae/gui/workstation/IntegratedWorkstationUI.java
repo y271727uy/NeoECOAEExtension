@@ -41,8 +41,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import com.lowdragmc.lowdraglib.side.fluid.IFluidTransfer;
+import appeng.api.inventories.InternalInventory;
 
 /** Standalone workstation view, including its output-side editor and network-tool slots. */
 public final class IntegratedWorkstationUI {
@@ -56,8 +56,8 @@ public final class IntegratedWorkstationUI {
         this.config = config;
     }
 
-    public record Config(IFluidHandler inputFluid, IFluidHandler outputFluid,
-        IItemHandlerModifiable items, IItemHandlerModifiable upgrades,
+    public record Config(IFluidTransfer inputFluid, IFluidTransfer outputFluid,
+        InternalInventory items, InternalInventory upgrades,
         IntSupplier processingTime, int maxProcessingSteps, Runnable clearInputFluid, Runnable clearOutputFluid,
         BooleanSupplier autoExport, Consumer<Boolean> setAutoExport, Consumer<Boolean> syncAutoExport,
         Predicate<RelativeSide> outputAllowed, Consumer<RelativeSide> toggleOutput,

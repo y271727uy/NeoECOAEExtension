@@ -2,7 +2,7 @@
   "type": "ae2:inscriber",
   "ingredients": {
     "middle": {
-      "tag": "forge:ingots/black_tungsten_alloy"
+      "tag": "c:black_tungsten_alloy_ingots"
     }
   },
   "mode": "inscribe",

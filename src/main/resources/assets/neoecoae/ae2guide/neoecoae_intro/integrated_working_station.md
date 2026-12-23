@@ -39,7 +39,7 @@ First craft a small batch of materials by hand to make the station.
 
 Once placed, connect the station to an ME network or supply it with external power.
 
-The station has 9 item input slots and one 64,000 mB fluid input slot.
+The station has 9 item input slots and one 64 B fluid input slot.
 
 Insert the ingredients a recipe calls for; finished products can be exported automatically. Installing <ItemLink id="ae2:speed_card" /> shortens processing time.
 

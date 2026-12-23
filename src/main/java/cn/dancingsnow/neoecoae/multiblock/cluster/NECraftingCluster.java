@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import it.unimi.dsi.fastutil.objects.ReferenceSet;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.IdentityHashMap;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import java.util.List;
 import java.util.Map;
 
@@ -51,12 +52,13 @@ public class NECraftingCluster extends NECluster<NECraftingCluster> {
         super(boundMin, boundMax);
     }
 
-    public static int fluidHatchCapacity(@Nullable NECraftingCluster cluster) {
-        if (cluster == null || cluster.controller == null) return 16_000;
+    /** Droplets. */
+    public static long fluidHatchCapacity(@Nullable NECraftingCluster cluster) {
+        if (cluster == null || cluster.controller == null) return 16 * FluidConstants.BUCKET;
         return switch (cluster.controller.getTier().getTier()) {
-            case 2 -> 128_000;
-            case 3 -> 1_024_000;
-            default -> 16_000;
+            case 2 -> 128 * FluidConstants.BUCKET;
+            case 3 -> 1_024 * FluidConstants.BUCKET;
+            default -> 16 * FluidConstants.BUCKET;
         };
     }
 

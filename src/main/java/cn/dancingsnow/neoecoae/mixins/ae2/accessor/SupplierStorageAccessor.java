@@ -5,8 +5,8 @@ import appeng.api.storage.SupplierStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(value = SupplierStorage.class, remap = false)
+@Mixin(value = SupplierStorage.class)
 public interface SupplierStorageAccessor {
-    @Invoker(value = "getDelegate", remap = false)
+    @Invoker(value = "getDelegate")
     MEStorage neoecoae$getDelegate();
 }

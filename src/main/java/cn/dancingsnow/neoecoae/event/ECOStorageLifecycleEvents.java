@@ -10,10 +10,7 @@ import cn.dancingsnow.neoecoae.grid.storage.StoragePerformance;
 import cn.dancingsnow.neoecoae.multiblock.network.NELogicalNetworkManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.fml.loading.FMLEnvironment;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.event.TickEvent;
+
 
 public final class ECOStorageLifecycleEvents {
     private ECOStorageLifecycleEvents() {
@@ -22,21 +19,21 @@ public final class ECOStorageLifecycleEvents {
     /**
      * Release integrated-server state. World data, including infinite domains, was already saved by vanilla shutdown.
      */
-    public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+    public static void onServerStopping(MinecraftServer server) {
         ECOCellMutationBatch.clearThreadState();
         ECOCellMutationBatch.drainRetries();
-        try { cn.dancingsnow.neoecoae.grid.storage.persistence.ECOStorageRepository.flush(event.getServer()); }
+        try { cn.dancingsnow.neoecoae.grid.storage.persistence.ECOStorageRepository.flush(server); }
         catch (RuntimeException failure) { org.slf4j.LoggerFactory.getLogger(ECOStorageLifecycleEvents.class)
             .error("ECO shutdown checkpoint failed; vanilla world save will retry dirty records", failure); }
     }
 
-    public static void onServerStopped(ServerStoppedEvent event) {
+    public static void onServerStopped(MinecraftServer server) {
         try { StoragePerformance.writeConfiguredReport(); }
         catch (java.io.IOException failure) { org.slf4j.LoggerFactory.getLogger(ECOStorageLifecycleEvents.class)
             .warn("Cannot write requested storage performance report", failure); }
         StoragePerformance.reset();
         cn.dancingsnow.neoecoae.integration.ae2.keyreuse.KeyReuse.invalidate();
-        MinecraftServer server = event.getServer();
+
         PatternBusUpdateScheduler.clear(server);
         NELogicalNetworkManager.clearAll();
         ECOPlanningResultRegistry.clear();
@@ -48,22 +45,19 @@ public final class ECOStorageLifecycleEvents {
         cn.dancingsnow.neoecoae.grid.storage.persistence.ECOStorageRepository.stopped(server);
     }
 
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            NELogicalNetworkManager.clear(level);
-        }
-    }
+    public static void onLevelUnload(ServerLevel level) { NELogicalNetworkManager.clear(level); }
 
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) { StoragePerformance.beginTick(); return; }
-        for (ServerLevel level : event.getServer().getAllLevels()) {
+    public static void onServerTickStart(MinecraftServer server) { StoragePerformance.beginTick(); }
+
+    public static void onServerTickEnd(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
             NELogicalNetworkManager.tick(level);
         }
         ECOCellMutationBatch.flushDeferred();
         ECOCellMutationBatch.retry();
-        cn.dancingsnow.neoecoae.grid.storage.persistence.ECOStorageRepository.tick(event.getServer(), event.getServer().getTickCount());
-        PatternBusUpdateScheduler.tick(event.getServer());
-        if (!FMLEnvironment.production) {
+        cn.dancingsnow.neoecoae.grid.storage.persistence.ECOStorageRepository.tick(server, server.getTickCount());
+        PatternBusUpdateScheduler.tick(server);
+        if (cn.dancingsnow.neoecoae.platform.NEPlatform.isDevelopment()) {
             ECOCellMutationBatch.assertClean();
         }
         StoragePerformance.endTick();

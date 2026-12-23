@@ -9,7 +9,7 @@ import cn.dancingsnow.neoecoae.api.me.menu.ECOCraftConfirmMenuMode;
 import cn.dancingsnow.neoecoae.config.NEConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraftforge.client.event.ScreenEvent;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,15 +26,15 @@ public final class ECOCraftConfirmScreenIntegration {
     /**
      * Replaces the native confirmation page during screen initialization, before the first frame is rendered.
      * The planner-available flag is synchronized when the menu is opened, so the ECO page can show its own
-     * calculating state while the asynchronous plan is still being built.
+     * calculating state while the asynchronous plan is still being built. The check after each frame covers
+     * unusual packet timing where the planner flag arrives after screen initialization.
      */
-    public static void onScreenInitPost(ScreenEvent.Init.Post event) {
-        route(event.getScreen(), false);
-    }
-
-    /** Fallback for unusual packet timing where the planner flag arrives after screen initialization. */
-    public static void onScreenRenderPost(ScreenEvent.Render.Post event) {
-        route(event.getScreen(), true);
+    public static void register() {
+        ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> {
+            if (!(screen instanceof CraftConfirmScreen)) return;
+            ScreenEvents.afterRender(screen).register((rendered, graphics, mouseX, mouseY, delta) -> route(rendered, true));
+            route(screen, false);
+        });
     }
 
     private static void route(Screen screen, boolean renderFallback) {

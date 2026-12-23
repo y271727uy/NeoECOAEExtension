@@ -2,6 +2,7 @@ package cn.dancingsnow.neoecoae.all;
 
 import cn.dancingsnow.neoecoae.NeoECOAE;
 import com.tterrag.registrate.util.entry.RegistryEntry;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.world.item.CreativeModeTab;
 
 import static cn.dancingsnow.neoecoae.NeoECOAE.REGISTRATE;
@@ -11,7 +12,7 @@ public class NECreativeTabs {
     public static final RegistryEntry<CreativeModeTab> ECO = REGISTRATE
         .defaultCreativeTab(
             "main",
-            CreativeModeTab.builder()
+            FabricItemGroup.builder()
                 .icon(() -> NEBlocks.STORAGE_SYSTEM_L9.asStack())
                 .title(REGISTRATE.addLang("itemGroup", NeoECOAE.id("main"), "Neo ECO AE Extension"))
         )

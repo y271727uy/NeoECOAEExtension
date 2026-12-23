@@ -5,7 +5,7 @@ import appeng.crafting.execution.ElapsedTimeTracker;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(value = ElapsedTimeTracker.class, remap = false)
+@Mixin(value = ElapsedTimeTracker.class)
 public interface Ae2CpuTimeTrackerAccessor {
     @Invoker("addMaxItems") void neoecoae$addMaxItems(long amount, AEKeyType type);
 }

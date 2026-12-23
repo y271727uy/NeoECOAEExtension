@@ -4,10 +4,7 @@
   "cookingtime": 200,
   "experience": 0.8,
   "ingredient": {
-    "tag": "forge:raw_materials/aluminum"
+    "tag": "c:raw_aluminum_ores"
   },
-  "result": {
-    "count": 1,
-    "item": "neoecoae:aluminum_ingot"
-  }
+  "result": "neoecoae:aluminum_ingot"
 }

@@ -179,7 +179,7 @@ public abstract class HostTaskListElement extends UIElement implements IBindable
     }
 
     public static void drawString(GUIContext guiContext, Font font, String text, float x, float y, int color) {
-        guiContext.graphics.drawString(font, text, x, y, color, false);
+        cn.dancingsnow.neoecoae.platform.ui.GuiText.draw(guiContext.graphics, font, text, x, y, color, false);
     }
 
     private UIElement createTaskHitbox(int row) {

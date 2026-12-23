@@ -11,7 +11,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.OptionalDouble;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.fml.ModList;
 
 public final class ECOCraftingTimeCompat {
     private static final String MOD_ID = "ae2craftingtime";
@@ -88,7 +87,7 @@ public final class ECOCraftingTimeCompat {
         private static volatile Methods api = resolve();
 
         private static Methods resolve() {
-            if (!ModList.get().isLoaded(MOD_ID)) return null;
+            if (!cn.dancingsnow.neoecoae.platform.NEPlatform.isLoaded(MOD_ID)) return null;
             try {
                 var type = Class.forName(API, false, ECOCraftingTimeCompat.class.getClassLoader());
                 return new Methods(

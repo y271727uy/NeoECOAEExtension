@@ -13,9 +13,10 @@ import cn.dancingsnow.neoecoae.recipe.IntegratedWorkingStationRecipe;
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.Tags;
+import cn.dancingsnow.neoecoae.platform.NEConventionTags;
 
 public class EcoMachineRecipes {
     public static void init(RegistrateRecipeProvider provider) {
@@ -23,7 +24,7 @@ public class EcoMachineRecipes {
             .require(NEBlocks.ALUMINUM_ALLOY_CASING, 4)
             .require(NEItems.CRYOTHEUM_CRYSTAL, 8)
             .require(NETags.Items.ENERGIZED_CRYSTAL_DUST, 8)
-            .requireFluid(NEFluids.CRYOTHEUM_SOLUTION.getSource(), 2000)
+            .requireFluid(NEFluids.CRYOTHEUM_SOLUTION.getSource(), 2 * FluidConstants.BUCKET)
             .itemOutput(NEBlocks.CRYOGENIC_ALUMINUM_ALLOY_CASING)
             .save(provider);
 
@@ -33,7 +34,7 @@ public class EcoMachineRecipes {
             .require(NEItems.CRYOTHEUM_CRYSTAL, 8)
             .require(AEItems.ENGINEERING_PROCESSOR, 2)
             .require(AEBlocks.SKY_STONE_TANK)
-            .requireFluid(NEFluids.CRYOTHEUM_SOLUTION.getSource(), 1000)
+            .requireFluid(NEFluids.CRYOTHEUM_SOLUTION.getSource(), FluidConstants.BUCKET)
             .itemOutput(NEItems.PHASE_CHANGE_AIR_COOLER)
             .save(provider);
 
@@ -50,7 +51,7 @@ public class EcoMachineRecipes {
             .require(NEItems.CRYOTHEUM_CRYSTAL, 64)
             .require(AEItems.ENGINEERING_PROCESSOR, 32)
             .require(AEItems.CALCULATION_PROCESSOR, 32)
-            .requireFluid(NEFluids.CRYOTHEUM_SOLUTION.getSource(), 512_000)
+            .requireFluid(NEFluids.CRYOTHEUM_SOLUTION.getSource(), 512 * FluidConstants.BUCKET)
             .itemOutput(NEBlocks.LARGE_INTEGRATED_WORKING_STATION_SMART_COOLING_MODULE)
             .saveLarge(provider);
 
@@ -58,7 +59,7 @@ public class EcoMachineRecipes {
         IntegratedWorkingStationRecipe.builder()
             .require(AEItems.CERTUS_QUARTZ_CRYSTAL_CHARGED, 4)
             .require(NETags.Items.ENERGIZED_CRYSTAL_DUST, 4)
-            .requireFluid(FluidTags.WATER, 250)
+            .requireFluid(FluidTags.WATER, FluidConstants.BUCKET / 4)
             .energy(62500)
             .itemOutput(NEItems.ENERGIZED_CRYSTAL, 8)
             .save(provider, NeoECOAE.id("integrated_working_station/energized_crystal"));
@@ -67,7 +68,7 @@ public class EcoMachineRecipes {
         IntegratedWorkingStationRecipe.builder()
             .require(NETags.Items.ENERGIZED_CRYSTAL_DUST, 8)
             .require(ConventionTags.FLUIX_CRYSTAL, 8)
-            .requireFluid(FluidTags.WATER, 250)
+            .requireFluid(FluidTags.WATER, FluidConstants.BUCKET / 4)
             .energy(62500)
             .itemOutput(NEItems.ENERGIZED_FLUIX_CRYSTAL, 8)
             .save(provider, NeoECOAE.id("integrated_working_station/energized_fluix_crystal"));
@@ -315,9 +316,9 @@ public class EcoMachineRecipes {
         IntegratedWorkingStationRecipe.builder()
             .require(NEItems.CRYOTHEUM_CRYSTAL, 4)
             .require(NEItems.ENERGIZED_CRYSTAL, 2)
-            .require(Tags.Items.DUSTS_REDSTONE, 2)
-            .requireFluid(FluidTags.WATER, 1000)
-            .fluidOutput(NEFluids.CRYOTHEUM_SOLUTION.getSource(), 1000)
+            .require(NEConventionTags.Items.DUSTS_REDSTONE, 2)
+            .requireFluid(FluidTags.WATER, FluidConstants.BUCKET)
+            .fluidOutput(NEFluids.CRYOTHEUM_SOLUTION.getSource(), FluidConstants.BUCKET)
             .save(provider, NeoECOAE.id("integrated_working_station/cryotheum_solution"));
     }
 }

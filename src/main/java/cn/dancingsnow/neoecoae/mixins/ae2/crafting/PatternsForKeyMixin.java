@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(targets = "appeng.me.service.helpers.NetworkCraftingProviders$PatternsForKey", remap = false)
+@Mixin(targets = "appeng.me.service.helpers.NetworkCraftingProviders$PatternsForKey")
 public abstract class PatternsForKeyMixin {
     @Shadow private boolean needsSorting;
 

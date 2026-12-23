@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "tag": "forge:ores/aluminum"
+            "tag": "c:aluminum_ores"
           }
         ]
       },

@@ -10,7 +10,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraftforge.event.TickEvent;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -25,9 +25,7 @@ public final class ClientStartupProbe {
 
     private ClientStartupProbe() {}
 
-    public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Minecraft client = Minecraft.getInstance();
+    public static void tick(Minecraft client) {
         String currentScreen = client.screen == null ? "in_game" : client.screen.getClass().getName();
         if (!currentScreen.equals(lastScreen)) {
             LOG.info("CLIENT_SMOKE screen: {}", currentScreen);
@@ -38,7 +36,8 @@ public final class ClientStartupProbe {
             client.stop();
             return;
         }
-        if (client.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+        if (client.getOverlay() == null
+                && client.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
             client.options.onboardAccessibility = false;
             client.options.save();
             client.setScreen(new TitleScreen());
@@ -68,16 +67,10 @@ public final class ClientStartupProbe {
             LOG.info("CLIENT_SMOKE world entered: dimension={}, player={}, integratedServer={}, gameTime={}",
                 client.level.dimension().location(), client.player.getGameProfile().getName(),
                 server != null, client.level.getGameTime());
-            LOG.info("CLIENT_SMOKE addons={}", java.util.List.of("advanced_ae", "expatternprovider", "extendedae_plus", "ae2lt")
-                .stream().filter(net.minecraftforge.fml.ModList.get()::isLoaded).toList());
-            if (server != null) server.execute(() -> {
-                for (String recipe : java.util.List.of("reaction_chamber/energized_fluix_crystal", "reaction_chamber/energized_crystal",
-                        "circuit_cutter/superconducting_processor_print", "compat/ae2lt/eco_lightning_cell_16m",
-                        "compat/ae2lt/eco_lightning_cell_64m", "compat/ae2lt/eco_lightning_cell_256m")) {
-                    var id = cn.dancingsnow.neoecoae.NeoECOAE.id(recipe);
-                    LOG.info("CLIENT_SMOKE recipe {} loaded={}", id, server.getRecipeManager().byKey(id).isPresent());
-                }
-            });
+            LOG.info("CLIENT_SMOKE addons={}", java.util.List.of("extendedae", "megacells", "appbot", "ae2wtlib", "merequester")
+                .stream().filter(cn.dancingsnow.neoecoae.platform.NEPlatform::isLoaded).toList());
+            if (server != null) server.execute(() -> LOG.info("CLIENT_SMOKE neoecoae recipes={}",
+                server.getRecipeManager().getRecipeIds().filter(id -> id.getNamespace().equals("neoecoae")).count()));
             Screenshot.grab(client.gameDirectory, "neoecoae-startup-world.png", client.getMainRenderTarget(),
                 message -> LOG.info("CLIENT_SMOKE screenshot: {}", message.getString()));
         }

@@ -1,45 +1,23 @@
 package cn.dancingsnow.neoecoae.data.worldgen;
 
-import cn.dancingsnow.neoecoae.NeoECOAE;
-import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.data.worldgen.BootstapContext;
+import java.util.List;
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import net.minecraftforge.common.world.BiomeModifier;
-import net.minecraftforge.common.world.ForgeBiomeModifiers;
-import net.minecraftforge.registries.ForgeRegistries;
 
-public class NEBiomeModifiers {
-    public static final ResourceKey<BiomeModifier> ORE_END = key("ore_end");
+/** Adds the End ores to the vanilla End biomes. */
+public final class NEBiomeModifiers {
+    private NEBiomeModifiers() {}
 
-    public static void bootstrap(BootstapContext<BiomeModifier> context) {
-        HolderGetter<Biome> biomes = context.lookup(Registries.BIOME);
-        HolderGetter<PlacedFeature> placedFeatures = context.lookup(Registries.PLACED_FEATURE);
-        ForgeBiomeModifiers.AddFeaturesBiomeModifier oreBiomeModifier = new ForgeBiomeModifiers.AddFeaturesBiomeModifier(
-            HolderSet.direct(
-                biomes.getOrThrow(Biomes.THE_END),
-                biomes.getOrThrow(Biomes.END_HIGHLANDS),
-                biomes.getOrThrow(Biomes.END_MIDLANDS),
-                biomes.getOrThrow(Biomes.SMALL_END_ISLANDS),
-                biomes.getOrThrow(Biomes.END_BARRENS)
-            ),
-            HolderSet.direct(
-                placedFeatures.getOrThrow(NEPlacedFeatures.ORE_ALUMINUM),
-                placedFeatures.getOrThrow(NEPlacedFeatures.ORE_ALUMINUM_SMALL),
-                placedFeatures.getOrThrow(NEPlacedFeatures.ORE_TUNGSTEN),
-                placedFeatures.getOrThrow(NEPlacedFeatures.ORE_TUNGSTEN_SMALL)
-            ),
-            GenerationStep.Decoration.UNDERGROUND_ORES
-        );
-        context.register(ORE_END, oreBiomeModifier);
-    }
-
-    private static ResourceKey<BiomeModifier> key(String id) {
-        return ResourceKey.create(ForgeRegistries.Keys.BIOME_MODIFIERS, NeoECOAE.id(id));
+    public static void register() {
+        var end = BiomeSelectors.includeByKey(Biomes.THE_END, Biomes.END_HIGHLANDS, Biomes.END_MIDLANDS,
+            Biomes.SMALL_END_ISLANDS, Biomes.END_BARRENS);
+        for (ResourceKey<PlacedFeature> ore : List.of(NEPlacedFeatures.ORE_ALUMINUM, NEPlacedFeatures.ORE_ALUMINUM_SMALL,
+                NEPlacedFeatures.ORE_TUNGSTEN, NEPlacedFeatures.ORE_TUNGSTEN_SMALL)) {
+            BiomeModifications.addFeature(end, GenerationStep.Decoration.UNDERGROUND_ORES, ore);
+        }
     }
 }

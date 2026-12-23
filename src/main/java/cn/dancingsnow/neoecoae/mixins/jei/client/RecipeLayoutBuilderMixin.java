@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /** Keep JEI's transfer and bookmark buttons aligned with the actual recipe rectangle. */
 @Pseudo
-@Mixin(targets = "mezz.jei.library.gui.recipes.layout.builder.RecipeLayoutBuilder", remap = false)
+@Mixin(targets = "mezz.jei.library.gui.recipes.layout.builder.RecipeLayoutBuilder")
 public abstract class RecipeLayoutBuilderMixin {
     @Shadow @Final private Object recipe;
 

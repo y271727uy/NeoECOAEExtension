@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
-@Mixin(value = CraftingTreeNode.class, remap = false)
+@Mixin(value = CraftingTreeNode.class)
 public abstract class CraftingTreeNodeMixin {
     @Shadow
     @Final

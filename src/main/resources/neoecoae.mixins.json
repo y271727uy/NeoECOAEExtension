@@ -71,8 +71,8 @@
     "ldlib.ModularUIContainerQuickMoveMixin",
     "minecraft.LightningBoltMixin",
     "minecraft.RecipeManagerAccessor",
+    "minecraft.ServerLevelSaveMixin",
     "ae2.menu.CraftingStatusSuspensionMixin",
-    "ae2.storage.DigitalSingularityEnergyServiceMixin",
     "minecraft.ServerPlayerRemoteMachineReachMixin"
   ],
   "client": [
@@ -100,10 +100,11 @@
     "ae2.client.CraftConfirmForceStartMixin",
     "ae2.client.CraftingCpuScreenMixin",
     "ae2.client.PatternProviderScreenMixin",
-    "ae2ct.client.CraftingTreeSwitchMixin",
     "ae2.client.CraftingStatusTableMixin",
     "ae2.client.PatternEncodingTermScreenMixin",
-    "minecraft.client.ModelBakeryMixin",
+    "ae2.client.GuideRecipeCompilerMixin",
+    "minecraft.client.BlockElementFaceDeserializerMixin",
+    "minecraft.client.BlockModelMixin",
     "minecraft.client.ChunkRebuildTaskMixin",
     "minecraft.client.EditBoxShadowMixin"
   ],
@@ -113,6 +114,5 @@
   },
   "mixinextras": {
     "minVersion": "0.5.3"
-  },
-  "refmap": "neoecoae.refmap.json"
+  }
 }

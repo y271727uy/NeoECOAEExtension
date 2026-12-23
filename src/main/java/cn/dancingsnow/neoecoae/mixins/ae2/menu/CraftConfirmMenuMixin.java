@@ -28,7 +28,6 @@ import cn.dancingsnow.neoecoae.api.me.planning.ECOPlannerOptions;
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationSystemBlockEntity;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPU;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.external.ECOExternalCpuSupport;
-import cn.dancingsnow.neoecoae.integration.thunderbolt.ThunderboltApi;
 import cn.dancingsnow.neoecoae.command.CraftingPlanExport;
 import cn.dancingsnow.neoecoae.grid.crafting.planner.ECOPlanningService;
 import cn.dancingsnow.neoecoae.grid.crafting.planner.control.ECOPlanningStageLogger;
@@ -73,7 +72,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import cn.dancingsnow.neoecoae.grid.NEMachineLookup;
 
 // Intercept calculation calls from native and addon-merged planning entry points.
-@Mixin(value = CraftConfirmMenu.class, priority = 1100, remap = false)
+@Mixin(value = CraftConfirmMenu.class, priority = 1100)
 public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConfirmPlanningBridge {
     @Unique
     private static final Logger NEOECOAE_LOGGER = LoggerFactory.getLogger("neoecoae");
@@ -137,8 +136,6 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
     @Unique @GuiSync(12015) private int neoecoae$reportSyncFailure;
     @Unique private long neoecoae$startButtonAttemptStartedNanos;
     @Unique private @Nullable ECOPlanningService.Request neoecoae$planningRequest;
-    @Unique private @Nullable CalculationStrategy neoecoae$externalStrategy;
-    @Unique private long neoecoae$externalAmount;
     @Unique private final java.util.Map<Long, ICraftingPlan> neoecoae$displayedPlans = new LinkedHashMap<>();
     @Unique @GuiSync(12012) private int neoecoae$optimizationState;
     @Unique @GuiSync(12013) private boolean neoecoae$exactPlanReady;
@@ -146,14 +143,12 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
     @Unique @GuiSync(12016) private boolean neoecoae$hasByteEstimate;
     @Unique @GuiSync(12017) private boolean neoecoae$completeByteEstimate;
     @Unique @GuiSync(12019) private String neoecoae$planRejection = "";
-    @Unique @GuiSync(12020) private boolean neoecoae$thunderboltGraph;
     @Unique @GuiSync(12021) private boolean neoecoae$allRoutesExceedAe2Bytes;
     @Unique @GuiSync(12022) private String neoecoae$supplyShortfall = "";
     @Unique private ECOPlanningResult neoecoae$supplyRetryPlan;
 
     @Override public String neoecoae$getSupplyShortfall() { return neoecoae$supplyShortfall; }
 
-    @Override public boolean neoecoae$isThunderboltGraph() { return neoecoae$thunderboltGraph; }
     @Unique private @Nullable ICraftingPlan neoecoae$cpuCheckedPlan;
     @Unique private boolean neoecoae$cpuCheckOwned;
     @Unique private boolean neoecoae$cpuCheckSupportsExternal;
@@ -209,7 +204,7 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
         }
     }
 
-    @Inject(method = {"broadcastChanges()V", "m_38946_()V"}, at = @At("HEAD"))
+    @Inject(method = {"broadcastChanges()V"}, at = @At("HEAD"))
     private void neoecoae$updatePlanningState(CallbackInfo ci) {
         var menu = (CraftConfirmMenu) (Object) this;
         if (!(menu.getPlayer() instanceof ServerPlayer player) || neoecoae$planningRequest == null) return;
@@ -226,8 +221,7 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
         }
     }
 
-    @Inject(method = {"removed(Lnet/minecraft/world/entity/player/Player;)V",
-        "m_6877_(Lnet/minecraft/world/entity/player/Player;)V"}, at = @At("HEAD"))
+    @Inject(method = {"removed(Lnet/minecraft/world/entity/player/Player;)V"}, at = @At("HEAD"))
     private void neoecoae$cancelClosedPlanning(net.minecraft.world.entity.player.Player player, CallbackInfo ci) {
         neoecoae$stopOptimization();
         neoecoae$planningRequest = null;
@@ -241,8 +235,7 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
             return;
         }
         // A start packet can arrive in the same tick as the CPU selection.
-        if ((result == null && job != null && job == neoecoae$planningRequest)
-                || neoecoae$replanThunderboltLoop()) {
+        if (result == null && job != null && job == neoecoae$planningRequest) {
             ci.cancel();
             return;
         }
@@ -276,14 +269,10 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
 
     @Override public int neoecoae$getReportSyncFailure() { return neoecoae$reportSyncFailure; }
 
-    @Inject(method = {"broadcastChanges()V", "m_38946_()V"}, at = @At("TAIL"))
+    @Inject(method = {"broadcastChanges()V"}, at = @At("TAIL"))
     private void neoecoae$sendDiagnostics(CallbackInfo ci) {
         var menu = (CraftConfirmMenu) (Object) this;
         if (!(menu.getPlayer() instanceof ServerPlayer player) || player.containerMenu != menu) return;
-        if (result == null && neoecoae$thunderboltGraph) {
-            neoecoae$thunderboltGraph = false;
-            neoecoae$craftingGraph = CraftingGraphSnapshot.EMPTY;
-        }
         if (neoecoae$sentGraph == neoecoae$craftingGraph && neoecoae$sentCycles == neoecoae$cycleItems) {
             if (neoecoae$graphPending && !cn.dancingsnow.neoecoae.network.MenuDataTransport.busy(player,
                     cn.dancingsnow.neoecoae.network.MenuDataTransport.Channel.GRAPH)) {
@@ -293,7 +282,7 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
         }
         neoecoae$diagnosticsVersion++;
         neoecoae$reportSyncFailure = 0;
-        if (result != null && !neoecoae$thunderboltGraph) {
+        if (result != null) {
             neoecoae$displayedPlans.put(neoecoae$diagnosticsVersion, result);
             while (neoecoae$displayedPlans.size() > 8) {
                 var versions = neoecoae$displayedPlans.keySet().iterator();
@@ -354,7 +343,6 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
         if (((CraftConfirmMenu) (Object) this).isClientSide()) {
             return;
         }
-        neoecoae$replanThunderboltLoop();
         var external = cn.dancingsnow.neoecoae.api.me.ECOExternalCrafting.bigOrderAdapter(selectedCpu);
         neoecoae$bigOrderCpu = external == null ? neoecoae$resolveBigOrderCpu() != null
             : external.bigOrderAvailable(getGrid(), selectedCpu);
@@ -621,10 +609,8 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
 
     @Unique
     private void resetPlannerDiagnostics() {
-        neoecoae$externalStrategy = null;
         neoecoae$supplyRetryPlan = null;
         neoecoae$supplyShortfall = "";
-        neoecoae$thunderboltGraph = false;
         neoecoae$stopOptimization();
         neoecoae$planningRequest = null;
         neoecoae$cpuCheckedPlan = null;
@@ -650,14 +636,14 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
     }
 
     @RouteCraftingPlanning(at = @At(value = "INVOKE",
-        target = "Lappeng/api/networking/crafting/ICraftingService;beginCraftingCalculation(Lnet/minecraft/world/level/Level;Lappeng/api/networking/crafting/ICraftingSimulationRequester;Lappeng/api/stacks/AEKey;JLappeng/api/networking/crafting/CalculationStrategy;)Ljava/util/concurrent/Future;"))
+        target = "Lappeng/api/networking/crafting/ICraftingService;beginCraftingCalculation"))
     private Future<ICraftingPlan> neoecoae$routeInterfacePlanning(ICraftingService service, Level level,
             ICraftingSimulationRequester requester, AEKey what, long amount, CalculationStrategy strategy) {
         return CraftConfirmPlanningBridge.routePlanningRequest(service, level, requester, what, amount, strategy, this);
     }
 
     @RouteCraftingPlanning(require = 0, at = @At(value = "INVOKE",
-        target = "Lappeng/me/service/CraftingService;beginCraftingCalculation(Lnet/minecraft/world/level/Level;Lappeng/api/networking/crafting/ICraftingSimulationRequester;Lappeng/api/stacks/AEKey;JLappeng/api/networking/crafting/CalculationStrategy;)Ljava/util/concurrent/Future;"))
+        target = "Lappeng/me/service/CraftingService;beginCraftingCalculation"))
     private Future<ICraftingPlan> neoecoae$routeConcretePlanning(CraftingService service, Level level,
             ICraftingSimulationRequester requester, AEKey what, long amount, CalculationStrategy strategy) {
         return CraftConfirmPlanningBridge.routePlanningRequest(service, level, requester, what, amount, strategy, this);
@@ -702,37 +688,7 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
         if (useEco) {
             return neoecoae$beginEcoPlan(level, getGrid(), requester.getActionSource(), what, amount, strategy, settings);
         }
-        neoecoae$externalStrategy = strategy;
-        neoecoae$externalAmount = amount;
         return service.beginCraftingCalculation(level, requester, what, amount, strategy);
-    }
-
-    @Unique
-    private boolean neoecoae$replanThunderboltLoop() {
-        if (!(selectedCpu instanceof ECOCraftingCPU) || neoecoae$externalStrategy == null
-                || !ThunderboltApi.isLoopPlan(result)) {
-            return false;
-        }
-        var grid = getGrid();
-        if (grid == null) {
-            return false;
-        }
-
-        // Only the original CPU owns the loop's private seeds. Rebuild the request against current grid stock.
-        var menu = (CraftConfirmMenu) (Object) this;
-        var what = result.finalOutput().what();
-        var strategy = neoecoae$externalStrategy;
-        menu.setAutoStart(false);
-        menu.clearError();
-        resetPlannerDiagnostics();
-        result = null;
-        plan = null;
-        neoecoae$ecoPlannerAvailable = true;
-        job = neoecoae$beginEcoPlan(
-                menu.getLevel(), grid, getActionSrc(),
-                what, neoecoae$externalAmount, strategy, ECOCraftingNetworkSettings.of(grid)
-        );
-        return true;
     }
 
     @Unique
@@ -756,7 +712,7 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
     }
 
     @Inject(
-        method = {"broadcastChanges()V", "m_38946_()V"},
+        method = {"broadcastChanges()V"},
         at = @At(
             value = "INVOKE",
             target = "Lappeng/menu/me/crafting/CraftingPlanSummary;fromJob("
@@ -767,7 +723,6 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
         )
     )
     private void capturePlannerDiagnostics(CallbackInfo ci) {
-        neoecoae$thunderboltGraph = false;
         if (neoecoae$ownsPlan(result)) {
             if (neoecoae$planningRequest != null) {
                 neoecoae$optimizationState = neoecoae$planningRequest.searchState();
@@ -789,16 +744,6 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
             neoecoae$confirmedPlanningResult = null;
             neoecoae$cycleItems = ECOCycleItemList.EMPTY;
             neoecoae$craftingGraph = CraftingGraphSnapshot.EMPTY;
-            if (result != null && net.minecraftforge.fml.ModList.get().isLoaded("thunderbolt")) {
-                try {
-                    var grid = getGrid();
-                    neoecoae$craftingGraph = cn.dancingsnow.neoecoae.integration.thunderbolt.ThunderboltCraftingGraph
-                        .snapshot(result, job, grid == null ? null : grid.getCraftingService());
-                    neoecoae$thunderboltGraph = neoecoae$craftingGraph.rootNodeId() >= 0;
-                } catch (RuntimeException | LinkageError failure) {
-                    NEOECOAE_LOGGER.warn("Could not display the Thunderbolt crafting graph; keeping the native report", failure);
-                }
-            }
             if (NEConfig.ecoCraftSubmissionDebug && neoecoae$ecoPlannerAvailable) {
                 NEOECOAE_LOGGER.warn(
                     "[ECO-CRAFT-SUBMIT] ECO screen unavailable: reason=ECO_ROUTED_RESULT_HAS_NO_DIAGNOSTICS, "
@@ -1003,7 +948,7 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
     }
 
     @WrapOperation(
-        method = {"broadcastChanges()V", "m_38946_()V"},
+        method = {"broadcastChanges()V"},
         at = @At(
             value = "INVOKE",
             target = "Lappeng/menu/me/crafting/CraftingPlanSummary;fromJob("
@@ -1065,7 +1010,7 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
         return summary;
     }
 
-    @Inject(method = {"broadcastChanges()V", "m_38946_()V"}, at = @At("TAIL"))
+    @Inject(method = {"broadcastChanges()V"}, at = @At("TAIL"))
     private void logDisabledStartButton(CallbackInfo ci) {
         var menu = (CraftConfirmMenu) (Object) this;
         if (menu.isClientSide() || result == null
@@ -1137,7 +1082,7 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
     )
     private void neoecoae$refreshMissingIngredientsBeforeStart(CallbackInfo ci) {
         if (!neoecoae$ownsPlan(result) || result.simulation()
-                || cn.dancingsnow.neoecoae.integration.extendedaeplus.EAEPForcedCrafting.isForced(result)
+                || result instanceof cn.dancingsnow.neoecoae.grid.crafting.planner.ae2.ECOForcedCraftingPlan
                 || ((Object) this instanceof cn.dancingsnow.neoecoae.api.me.menu.ECOForceCraftStartSync force
                     && force.neoecoae$isForceCraftStartActive())) {
             return;
@@ -1259,7 +1204,7 @@ public class CraftConfirmMenuMixin implements ECOCraftConfirmMenuMode, CraftConf
         if (planningResult == null) planningResult = ECOPlanningResultRegistry.find(result);
         ECOPlanningResult boundResult = planningResult;
         ICraftingPlan compatibilityPlan = boundResult != null && boundResult.plan() != null
-                && cn.dancingsnow.neoecoae.integration.extendedaeplus.EAEPForcedCrafting.isForced(submittedPlan)
+                && submittedPlan instanceof cn.dancingsnow.neoecoae.grid.crafting.planner.ae2.ECOForcedCraftingPlan
             ? boundResult.plan() : submittedPlan;
         ICraftingCPU effectiveTarget = neoecoae$incompatibleCpu(target, compatibilityPlan) ? null : target;
         ICraftingSubmitResult submitResult = ECOPlanningResultRegistry.withSubmissionAlias(submittedPlan, boundResult,

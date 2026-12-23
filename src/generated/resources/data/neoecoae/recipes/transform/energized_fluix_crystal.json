@@ -2,10 +2,10 @@
   "type": "ae2:transform",
   "ingredients": [
     {
-      "tag": "forge:dusts/energized_crystal"
+      "tag": "c:energized_crystal_dusts"
     },
     {
-      "tag": "forge:gems/fluix"
+      "tag": "c:fluix"
     }
   ],
   "result": {

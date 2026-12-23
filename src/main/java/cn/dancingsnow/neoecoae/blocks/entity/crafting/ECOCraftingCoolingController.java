@@ -4,9 +4,8 @@ import appeng.api.networking.ticking.TickRateModulation;
 import cn.dancingsnow.neoecoae.all.NERecipeTypes;
 import cn.dancingsnow.neoecoae.api.me.cooling.ECOVirtualCraftingCoolantRegistry;
 import cn.dancingsnow.neoecoae.recipe.CoolingRecipe;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
+import cn.dancingsnow.neoecoae.util.NEFluidTank;
 import org.jetbrains.annotations.Nullable;
 
 /** Handles local coolant storage, recipe evaluation and coolant consumption for a crafting host. */
@@ -119,11 +118,11 @@ final class ECOCraftingCoolingController {
             || host.getLevel() == null) {
             return null;
         }
-        FluidTank inputHatch = host.getCluster().getInputHatch().tank;
+        NEFluidTank inputHatch = host.getCluster().getInputHatch().tank;
         if (inputHatch.getFluidAmount() <= 0) {
             return null;
         }
-        FluidTank outputHatch = host.getCluster().getOutputHatch().tank;
+        NEFluidTank outputHatch = host.getCluster().getOutputHatch().tank;
         return host.getLevel().getRecipeManager().getRecipeFor(
             NERecipeTypes.COOLING.get(),
             new CoolingRecipe.Input(inputHatch.getFluid(), outputHatch.getFluid()),
@@ -169,14 +168,14 @@ final class ECOCraftingCoolingController {
             || host.getCluster().getOutputHatch() == null) {
             return 0;
         }
-        FluidTank inputHatch = host.getCluster().getInputHatch().tank;
-        FluidTank outputHatch = host.getCluster().getOutputHatch().tank;
-        int inputAmount = recipe.inputAmount();
+        NEFluidTank inputHatch = host.getCluster().getInputHatch().tank;
+        NEFluidTank outputHatch = host.getCluster().getOutputHatch().tank;
+        long inputAmount = recipe.inputAmount();
         if (deficit <= 0 || inputAmount <= 0 || recipe.coolant() <= 0) {
             return 0;
         }
 
-        long requiredInput = ((long) deficit * inputAmount + recipe.coolant() - 1L) / recipe.coolant();
+        long requiredInput = (deficit * inputAmount + recipe.coolant() - 1L) / recipe.coolant();
         long drainAmount = Math.min(requiredInput, inputHatch.getFluidAmount());
         drainAmount = Math.min(drainAmount, getMaxDrainByOutput(recipe, outputHatch));
         if (drainAmount <= 0) {
@@ -184,20 +183,20 @@ final class ECOCraftingCoolingController {
         }
 
         FluidStack coolantFluid = cn.dancingsnow.neoecoae.platform.nbt.NEStacks.withAmount(inputHatch.getFluid(), 1);
-        int drained = inputHatch.drain((int) drainAmount, IFluidHandler.FluidAction.EXECUTE).getAmount();
+        long drained = inputHatch.drain(drainAmount, false).getAmount();
         if (drained <= 0) {
             return 0;
         }
 
         FluidStack output = recipe.output();
         if (!output.isEmpty()) {
-            int outputAmount = (int) ((long) drained * recipe.outputAmount() / inputAmount);
+            long outputAmount = drained * recipe.outputAmount() / inputAmount;
             if (outputAmount > 0) {
-                outputHatch.fill(cn.dancingsnow.neoecoae.platform.nbt.NEStacks.withAmount(output, outputAmount), IFluidHandler.FluidAction.EXECUTE);
+                outputHatch.fill(cn.dancingsnow.neoecoae.platform.nbt.NEStacks.withAmount(output, outputAmount), false);
             }
         }
 
-        int coolantGain = (int) ((long) drained * recipe.coolant() / inputAmount);
+        int coolantGain = (int) (drained * recipe.coolant() / inputAmount);
         if (coolantGain <= 0) {
             return 0;
         }
@@ -209,7 +208,7 @@ final class ECOCraftingCoolingController {
         return coolantGain;
     }
 
-    private long getMaxDrainByOutput(CoolingRecipe recipe, FluidTank outputHatch) {
+    private long getMaxDrainByOutput(CoolingRecipe recipe, NEFluidTank outputHatch) {
         FluidStack output = recipe.output();
         if (output.isEmpty()) {
             return Long.MAX_VALUE;
@@ -218,7 +217,7 @@ final class ECOCraftingCoolingController {
         if (!stored.isEmpty() && !cn.dancingsnow.neoecoae.platform.nbt.NEStacks.sameFluid(stored, output)) {
             return 0;
         }
-        int outputAmount = recipe.outputAmount();
+        long outputAmount = recipe.outputAmount();
         if (outputAmount <= 0) {
             return Long.MAX_VALUE;
         }

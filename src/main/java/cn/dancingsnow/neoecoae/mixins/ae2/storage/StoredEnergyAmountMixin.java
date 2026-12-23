@@ -4,15 +4,15 @@ import appeng.me.energy.StoredEnergyAmount;
 import com.lowdragmc.lowdraglib.syncdata.IContentChangeAware;
 import com.lowdragmc.lowdraglib.syncdata.ITagSerializable;
 import net.minecraft.nbt.DoubleTag;
-import net.minecraftforge.common.util.INBTSerializable;
+
 import org.jetbrains.annotations.UnknownNullability;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
-@Mixin(value = StoredEnergyAmount.class, remap = false)
+@Mixin(value = StoredEnergyAmount.class)
 public abstract class StoredEnergyAmountMixin
-        implements IContentChangeAware, INBTSerializable<DoubleTag>, ITagSerializable<DoubleTag> {
+        implements IContentChangeAware, ITagSerializable<DoubleTag> {
     @Shadow public abstract void setStored(double amount);
 
     @Shadow public abstract double getAmount();

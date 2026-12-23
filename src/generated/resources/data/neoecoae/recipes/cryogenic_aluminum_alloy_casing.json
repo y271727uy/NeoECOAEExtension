@@ -2,7 +2,7 @@
   "type": "neoecoae:integrated_working_station",
   "energy": 1000,
   "inputFluid": {
-    "amount": 2000,
+    "amount": 162000,
     "fluid": "neoecoae:cryotheum_solution"
   },
   "inputItems": [
@@ -16,7 +16,7 @@
     },
     {
       "count": 8,
-      "tag": "forge:dusts/energized_crystal"
+      "tag": "c:energized_crystal_dusts"
     }
   ],
   "itemOutput": {

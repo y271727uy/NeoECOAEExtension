@@ -233,18 +233,7 @@ public class ECOCraftingCPULogic extends cn.dancingsnow.neoecoae.api.me.ECOCraft
      */
     public int executeCrafting(
             int maxPatterns, CraftingService craftingService, IEnergyService energyService, Level level) {
-        // Mixin 二进制兼容锚点：Thunderbolt 会包装本方法中的这一调用，必须保留其调用位置。
-        // 实际调度实现拆分到下方各策略对应的方法中；此处的守卫条件在运行时刻意保持为假。
-        // 这里仅用于提供兼容锚点，绝不会访问合成提供者。
-        if (thunderboltMixinAnchorEnabled()) {
-            ICraftingProvider anchorProvider = null;
-            anchorProvider.pushPattern(null, null);
-        }
         return executeNormalCrafting(maxPatterns, craftingService, energyService, level);
-    }
-
-    private static boolean thunderboltMixinAnchorEnabled() {
-        return false;
     }
 
     /** 执行一轮调度。 */
@@ -311,14 +300,9 @@ public class ECOCraftingCPULogic extends cn.dancingsnow.neoecoae.api.me.ECOCraft
         // AE2 Utility 通过此方法中的真实调用点重定向带 NBT 物品的等待库存匹配；
         // 结果继续交给输出交付组件，避免破坏当前的任务校验、记账和完成流程。
         long accepted = current.waitingFor.extract(what, amount, Actionable.SIMULATE);
-        accepted = cn.dancingsnow.neoecoae.integration.thunderbolt.ECOOverloadCpuAccountingBridge
-                .strictMatch(this, what, accepted, current.waitingFor.list.get(what));
         // AE2 Utility 还会重定向此方法中的真实 matches 调用，用于判断最终产物交付阶段。
         boolean matchesFinalOutput = current.finalOutput != null && what.matches(current.finalOutput);
-        long strict = outputDelivery.insert(what, amount, type, accepted, matchesFinalOutput);
-        if (job != current || strict >= amount) return strict;
-        return strict + cn.dancingsnow.neoecoae.integration.thunderbolt.ECOOverloadCpuAccountingBridge
-                .claim(this, current.link.getCraftingID(), what, amount - strict, type);
+        return outputDelivery.insert(what, amount, type, accepted, matchesFinalOutput);
     }
 
     /**

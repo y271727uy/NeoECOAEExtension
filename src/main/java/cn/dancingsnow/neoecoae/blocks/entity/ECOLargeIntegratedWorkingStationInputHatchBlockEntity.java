@@ -25,16 +25,18 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
+import cn.dancingsnow.neoecoae.platform.nbt.NEStacks;
+import cn.dancingsnow.neoecoae.util.AdjacentFluidStorages;
+import cn.dancingsnow.neoecoae.util.NEFluidTank;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.minecraft.server.level.ServerLevel;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
+
 
 public class ECOLargeIntegratedWorkingStationInputHatchBlockEntity
     extends NEBlockEntity<NEIntegratedWorkingStationCluster, ECOLargeIntegratedWorkingStationInputHatchBlockEntity> implements NEBlockEntityUI {
-    public static final int CAPACITY = 1_024_000;
-    public static final int SMART_COOLING_CAPACITY = 16_384_000;
+    public static final long CAPACITY = 1_024 * FluidConstants.BUCKET;
+    public static final long SMART_COOLING_CAPACITY = 16_384 * FluidConstants.BUCKET;
     public static final int SMART_COOLING_PULL_INTERVAL = 200;
     /** Default smart-cooling target in kelvin (75 °C). */
     public static final double DEFAULT_TARGET_TEMPERATURE = LargeWorkstationThermal.ZERO_CELSIUS + 75;
@@ -87,7 +89,7 @@ public class ECOLargeIntegratedWorkingStationInputHatchBlockEntity
         markForUpdate();
     }
 
-    public final FluidTank tank = new FluidTank(isSmartCoolingModule() ? SMART_COOLING_CAPACITY : CAPACITY, this::isCoolant) {
+    public final NEFluidTank tank = new NEFluidTank(isSmartCoolingModule() ? SMART_COOLING_CAPACITY : CAPACITY, this::isCoolant) {
         @Override
         protected void onContentsChanged() {
             setChanged();
@@ -128,11 +130,10 @@ public class ECOLargeIntegratedWorkingStationInputHatchBlockEntity
         }
     }
 
-    private final cn.dancingsnow.neoecoae.util.AdjacentFluidHandlers adjacentFluidHandlers =
-        new cn.dancingsnow.neoecoae.util.AdjacentFluidHandlers();
+    private final AdjacentFluidStorages neighbours = new AdjacentFluidStorages();
 
     public void tick(Level level, BlockPos pos, BlockState state) {
-        if (level.isClientSide) return;
+        if (!(level instanceof ServerLevel serverLevel)) return;
         if (isSmartCoolingModule()) {
             long now = level.getGameTime();
             if (now >= nextCoolantPullTick) {
@@ -148,11 +149,7 @@ public class ECOLargeIntegratedWorkingStationInputHatchBlockEntity
             if (cluster != null && cluster.containsBlockEntity(level.getBlockEntity(neighborPos))) {
                 continue;
             }
-            IFluidHandler source = adjacentFluidHandlers.get(level, pos, face);
-            if (source != null
-                && !FluidUtil.tryFluidTransfer(tank, source, tank.getCapacity(), true).isEmpty()) {
-                return;
-            }
+            if (neighbours.pull(serverLevel, pos, face, tank)) return;
         }
     }
 
@@ -162,7 +159,7 @@ public class ECOLargeIntegratedWorkingStationInputHatchBlockEntity
             setChanged();
         }
         if (markedCoolant.isEmpty() && !returnUnmarkedCoolant) return;
-        long minimum = Math.max(1L, (long) tank.getCapacity()
+        long minimum = Math.max(1L, tank.getCapacity()
             * cn.dancingsnow.neoecoae.config.NEConfig.smartCoolingRefillThresholdPercent / 100);
         if (!markedCoolant.isEmpty() && tank.getFluid().isFluidEqual(markedCoolant)
                 && tank.getFluidAmount() >= minimum) return;
@@ -178,7 +175,7 @@ public class ECOLargeIntegratedWorkingStationInputHatchBlockEntity
             // A partial or rejected return must remain in the tank for the next attempt.
             long returned = inventory.insert(ECOKeyFactory.fluid(tank.getFluid()), tank.getFluidAmount(),
                 Actionable.MODULATE, IActionSource.ofMachine(this));
-            if (returned > 0) tank.drain((int) returned, IFluidHandler.FluidAction.EXECUTE);
+            if (returned > 0) tank.drain(returned, false);
             if (!tank.isEmpty()) return;
         }
         if (returnUnmarkedCoolant) {
@@ -188,12 +185,12 @@ public class ECOLargeIntegratedWorkingStationInputHatchBlockEntity
         if (markedCoolant.isEmpty() || !controller.isActiveCooling() || tank.getSpace() <= 0) return;
         if (tank.getFluidAmount() >= minimum) return;
         AEFluidKey selected = ECOKeyFactory.fluid(markedCoolant);
-        int space = tank.fill(selected.toStack(tank.getSpace()), IFluidHandler.FluidAction.SIMULATE);
+        long space = tank.fill(NEStacks.fluid(selected, tank.getSpace()), true);
         if (space <= 0) return;
         long extracted = StorageHelper.poweredExtraction(grid.getEnergyService(), inventory, selected,
             space, IActionSource.ofMachine(this));
         // The local tank cannot change during this server-thread operation; only commit the amount actually extracted.
-        if (extracted > 0) tank.fill(selected.toStack((int) extracted), IFluidHandler.FluidAction.EXECUTE);
+        if (extracted > 0) tank.fill(NEStacks.fluid(selected, extracted), false);
     }
 
     /** The smart cooling module uses the host UI runtime; ordinary hatches keep the LDLib fluid hatch UI. */

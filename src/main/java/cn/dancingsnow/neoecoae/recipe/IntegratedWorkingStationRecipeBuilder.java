@@ -1,6 +1,7 @@
 package cn.dancingsnow.neoecoae.recipe;
 
 import cn.dancingsnow.neoecoae.all.NERecipeTypes;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import cn.dancingsnow.neoecoae.platform.recipe.NEFinishedRecipe;
 import net.minecraft.advancements.CriterionTriggerInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,7 +15,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
 import cn.dancingsnow.neoecoae.platform.recipe.SizedIngredient;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import cn.dancingsnow.neoecoae.platform.recipe.FluidIngredient;
 import cn.dancingsnow.neoecoae.platform.recipe.SizedFluidIngredient;
 import org.jetbrains.annotations.Nullable;
@@ -72,7 +73,7 @@ public class IntegratedWorkingStationRecipeBuilder implements RecipeBuilder {
         return this;
     }
 
-    public IntegratedWorkingStationRecipeBuilder requireFluid(TagKey<Fluid> tag, int count) {
+    public IntegratedWorkingStationRecipeBuilder requireFluid(TagKey<Fluid> tag, long count) {
 
         return requireFluid(SizedFluidIngredient.of(tag, count));
     }
@@ -81,7 +82,7 @@ public class IntegratedWorkingStationRecipeBuilder implements RecipeBuilder {
         return requireFluid(tag, 1);
     }
 
-    public IntegratedWorkingStationRecipeBuilder requireFluid(Fluid fluid, int count) {
+    public IntegratedWorkingStationRecipeBuilder requireFluid(Fluid fluid, long count) {
         return requireFluid(SizedFluidIngredient.of(fluid, count));
     }
 
@@ -111,12 +112,12 @@ public class IntegratedWorkingStationRecipeBuilder implements RecipeBuilder {
         return this;
     }
 
-    public IntegratedWorkingStationRecipeBuilder fluidOutput(Fluid fluid, int amount) {
+    public IntegratedWorkingStationRecipeBuilder fluidOutput(Fluid fluid, long amount) {
         return fluidOutput(new FluidStack(fluid, amount));
     }
 
     public IntegratedWorkingStationRecipeBuilder fluidOutput(Fluid fluid) {
-        return fluidOutput(fluid, 1000);
+        return fluidOutput(fluid, FluidConstants.BUCKET);
     }
 
     @Override

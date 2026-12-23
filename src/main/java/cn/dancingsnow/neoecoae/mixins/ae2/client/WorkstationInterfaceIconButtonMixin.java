@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = IconButton.class, remap = false)
+@Mixin(value = IconButton.class)
 public abstract class WorkstationInterfaceIconButtonMixin extends Button {
     protected WorkstationInterfaceIconButtonMixin() {
         super(0, 0, 16, 16, Component.empty(), ignored -> {}, DEFAULT_NARRATION);

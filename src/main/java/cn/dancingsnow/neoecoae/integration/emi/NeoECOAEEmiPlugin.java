@@ -82,7 +82,7 @@ public class NeoECOAEEmiPlugin implements EmiPlugin {
         registry.addScreenBoundsProvider(ECOCraftingGraphScreen.class,
             screen -> new Bounds(0, 0, screen.width, screen.height));
         registry.addScreenBoundsProvider(ECOCraftConfirmScreen.class,
-            screen -> new Bounds(screen.getGuiLeft(), screen.getGuiTop(), screen.getXSize(), screen.getYSize()));
+            screen -> new Bounds(screen.getGuiLeft(), screen.getGuiTop(), screen.getImageWidth(), screen.getImageHeight()));
         registry.addStackProvider(ECOCraftConfirmScreen.class,
             (screen, x, y) -> interaction(screen.getECOStackAt(x, y)));
         registry.addStackProvider(ECOCraftingGraphScreen.class,

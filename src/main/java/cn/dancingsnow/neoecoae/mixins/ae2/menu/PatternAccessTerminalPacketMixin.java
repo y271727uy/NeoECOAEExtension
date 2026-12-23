@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Unique;
 
 import java.util.List;
 
-@Mixin(value = PatternAccessTerminalPacket.class, remap = false)
+@Mixin(value = PatternAccessTerminalPacket.class)
 public abstract class PatternAccessTerminalPacketMixin implements PatternAccessTerminalBatches {
     @Unique private List<PatternAccessTerminalPacket> neoecoae$continuation = List.of();
 

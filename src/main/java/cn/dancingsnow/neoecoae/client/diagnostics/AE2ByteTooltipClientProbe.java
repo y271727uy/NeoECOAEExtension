@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,8 +23,8 @@ final class AE2ByteTooltipClientProbe {
         if (!Arrays.equals(expectedUnits, Tooltips.BYTE_NUMS)) {
             throw new IllegalStateException("Unexpected AE2 byte units: " + Arrays.toString(Tooltips.BYTE_NUMS));
         }
-        String version = ModList.get().getModContainerById("ae2").orElseThrow().getModInfo().getVersion().toString();
-        boolean thunderbolt = ModList.get().isLoaded("thunderbolt");
+        String version = cn.dancingsnow.neoecoae.platform.NEPlatform.version("ae2");
+        boolean thunderbolt = cn.dancingsnow.neoecoae.platform.NEPlatform.isLoaded("thunderbolt");
         long oldCrashBoundary = 1000L << 30;
         var cases = List.of(
             new ByteCase(0L, "0", ""), new ByteCase(1L, "1", ""), new ByteCase(1023L, "1023", ""),

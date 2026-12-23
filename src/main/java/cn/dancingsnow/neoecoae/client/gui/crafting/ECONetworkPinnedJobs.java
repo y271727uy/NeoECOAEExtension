@@ -9,12 +9,12 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.Nullable;
 
 /** Stores crafting pins and pending crafting job state isolated by runtime ME network id. */
-@OnlyIn(Dist.CLIENT)
+@Environment(EnvType.CLIENT)
 public final class ECONetworkPinnedJobs {
     private static final Comparator<Map.Entry<AEKey, PinnedKeys.PinInfo>> TIME_COMPARATOR =
         Comparator.comparing(entry -> entry.getValue().since);

@@ -3,16 +3,16 @@
   "category": "misc",
   "ingredients": [
     {
-      "tag": "forge:dusts/tungsten"
+      "tag": "c:tungsten_dusts"
     },
     {
-      "tag": "forge:dusts/aluminum_alloy"
+      "tag": "c:aluminum_alloy_dusts"
     },
     {
-      "tag": "forge:dusts/fluix"
+      "tag": "c:fluix_dusts"
     },
     {
-      "tag": "forge:dusts/fluix"
+      "tag": "c:fluix_dusts"
     }
   ],
   "result": {

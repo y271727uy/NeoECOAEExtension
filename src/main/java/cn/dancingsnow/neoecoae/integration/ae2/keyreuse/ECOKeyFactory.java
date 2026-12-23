@@ -9,7 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import net.minecraft.network.FriendlyByteBuf;
 
 /** Internal ECO entry points, sharing generation-scoped default keys with the optional official-AE2 bridge. */
@@ -18,7 +18,7 @@ public final class ECOKeyFactory {
 
     public static AEItemKey item(ItemStack stack) {
         Object epoch = KeyReuse.epoch();
-        // The bridge sees AE2's normalized caps directly, avoiding a second serialization in ECO.
+
         if (epoch != null && stack.getItem() instanceof DefaultKeyOwner) return AEItemKey.of(stack);
         if (epoch == null || stack.isEmpty() || !plain(stack)) return AEItemKey.of(stack);
         KeyReuseSlot slot = KeyReuse.itemSlot(epoch, stack.getItem());
@@ -29,7 +29,7 @@ public final class ECOKeyFactory {
             key = (AEItemKey) slot.get(epoch);
             if (key == null) {
                 key = AEItemKey.of(stack);
-                key.getReadOnlyStack().setCount(1);
+
                 key.getMaxStackSize();
                 slot.set(epoch, key);
             }
@@ -49,7 +49,7 @@ public final class ECOKeyFactory {
             key = (AEItemKey) slot.get(epoch);
             if (key == null) {
                 key = AEItemKey.of(owner);
-                key.getReadOnlyStack();
+
                 key.getMaxStackSize();
                 slot.set(epoch, key);
             }
@@ -57,34 +57,13 @@ public final class ECOKeyFactory {
         }
     }
 
-    private static final java.lang.invoke.MethodHandle SERIALIZE_CAPS = serializeCapsHandle();
-
-    private static java.lang.invoke.MethodHandle serializeCapsHandle() {
-        try {
-            var method = net.minecraftforge.common.capabilities.CapabilityProvider.class.getDeclaredMethod("serializeCaps");
-            method.setAccessible(true);
-            return java.lang.invoke.MethodHandles.lookup().unreflect(method);
-        } catch (ReflectiveOperationException failure) {
-            throw new ExceptionInInitializerError(failure);
-        }
-    }
-
-    private static boolean plain(ItemStack stack) {
-        if (stack.getTag() != null) return false;
-        try {
-            CompoundTag caps = (CompoundTag) SERIALIZE_CAPS.invokeExact(
-                (net.minecraftforge.common.capabilities.CapabilityProvider) stack);
-            // Identical to AE2's normalization; a non-null empty item tag remains a distinct key.
-            return caps == null || caps.isEmpty();
-        } catch (Throwable failure) {
-            throw new IllegalStateException("Cannot inspect ECO item key capabilities", failure);
-        }
-    }
+    /** A non-null empty item tag remains a distinct key. */
+    private static boolean plain(ItemStack stack) { return stack.getTag() == null; }
 
     private static boolean plain(FluidStack stack) { return stack.getTag() == null; }
 
     public static AEFluidKey fluid(FluidStack stack) {
-        if (KeyReuse.epoch() == null || stack.isEmpty() || !plain(stack)) return AEFluidKey.of(stack);
+        if (KeyReuse.epoch() == null || stack.isEmpty() || !plain(stack)) return AEFluidKey.of(stack.getType());
         return fluid(stack.getFluid());
     }
 
@@ -125,14 +104,13 @@ public final class ECOKeyFactory {
             if (cached != null) return key.equals(cached) ? cached : key;
         }
         if (key instanceof AEItemKey item) {
-            ItemStack stack = item.getReadOnlyStack();
-            if (!plain(stack)) return key;
-            owned = item(stack);
+            if (item.hasTag()) return key;
+            owned = item(item.getItem());
         } else if (key instanceof AEFluidKey fluid) {
             // Tagged keys returned above; no temporary FluidStack is needed for this default key.
             owned = fluid(fluid.getFluid());
         } else {
-            return OptionalECOKeys.canonicalize(key);
+            return key;
         }
         return key.equals(owned) ? owned : key;
     }

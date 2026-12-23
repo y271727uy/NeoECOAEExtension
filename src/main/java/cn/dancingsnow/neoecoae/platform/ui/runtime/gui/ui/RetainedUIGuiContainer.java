@@ -80,8 +80,8 @@ public final class RetainedUIGuiContainer extends ModularUIGuiContainer {
         }finally{logicalMouseCoordinates = false;graphics.flush();graphics.pose().popPose();}
         // Draw after the host scale is restored so tooltip placement uses actual screen bounds.
         if(contentTooltip!=null&&draggingElement==null){
-            graphics.renderComponentTooltipFromElements(font,List.of(com.mojang.datafixers.util.Either.right(contentTooltip)),
-                mouseX,mouseY,net.minecraft.world.item.ItemStack.EMPTY);
+            graphics.renderTooltipInternal(font,List.of(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(contentTooltip)),
+                mouseX,mouseY,net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE);
         }
     }
 
@@ -100,6 +100,11 @@ public final class RetainedUIGuiContainer extends ModularUIGuiContainer {
         return super.isHovering(slot, logicalX, logicalY)
             && retainedUI.hitTestAtScreen((float) logicalX, (float) logicalY) instanceof ItemSlot item
             && item.getMenuSlot() == slot;
+    }
+
+    @Override public boolean charTyped(char codePoint,int modifiers){
+        return cn.dancingsnow.neoecoae.client.gui.crafting.CraftingInterfaceClientUI.handleSearchCharTyped(this,codePoint,modifiers)
+            ||super.charTyped(codePoint,modifiers);
     }
 
     @Override public boolean mouseClicked(double x,double y,int button){

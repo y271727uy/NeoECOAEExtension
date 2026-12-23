@@ -9,8 +9,8 @@
           "Name": "neoecoae:tungsten_ore"
         },
         "target": {
-          "predicate_type": "minecraft:tag_match",
-          "tag": "forge:end_stones"
+          "predicate_type": "minecraft:block_match",
+          "block": "minecraft:end_stone"
         }
       }
     ]

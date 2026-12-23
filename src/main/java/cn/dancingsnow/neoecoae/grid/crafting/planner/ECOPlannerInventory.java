@@ -25,7 +25,7 @@ public final class ECOPlannerInventory {
             catalog.flushBulkPublications();
         var storage = cn.dancingsnow.neoecoae.grid.crafting.display.terminal.TerminalInventorySnapshot.resolve(
             grid.getStorageService().getInventory());
-        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = cn.dancingsnow.neoecoae.platform.NEPlatform.currentServer();
         Integer captureTick = server == null ? null : server.getTickCount();
         var snapshot = cn.dancingsnow.neoecoae.grid.crafting.display.terminal.TerminalInventorySnapshot.sample(
             storage, captureTick == null ? 0L : captureTick, true, true, storage::getAvailableStacks);

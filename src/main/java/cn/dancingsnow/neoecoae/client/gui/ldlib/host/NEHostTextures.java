@@ -8,15 +8,15 @@ import net.minecraft.resources.ResourceLocation;
 /** LDLib1 adapters for the LDLib2-style textures shared by ECO host screens. */
 public final class NEHostTextures {
     private static final ResourceLocation HOST_BACKGROUND =
-            ResourceLocation.fromNamespaceAndPath("neoecoae", "textures/gui/background.png");
+            new ResourceLocation("neoecoae", "textures/gui/background.png");
     private static final ResourceLocation ECO_STATES =
-            ResourceLocation.fromNamespaceAndPath("neoecoae", "textures/gui/ae2_121/eco_states.png");
+            new ResourceLocation("neoecoae", "textures/gui/ae2_121/eco_states.png");
     private static final ResourceLocation ECO_BUTTON =
-            ResourceLocation.fromNamespaceAndPath("neoecoae", "textures/gui/ae2_121/eco_button.png");
+            new ResourceLocation("neoecoae", "textures/gui/ae2_121/eco_button.png");
     private static final ResourceLocation ECO_BUTTON_HIGHLIGHTED =
-            ResourceLocation.fromNamespaceAndPath("neoecoae", "textures/gui/ae2_121/eco_button_highlighted.png");
+            new ResourceLocation("neoecoae", "textures/gui/ae2_121/eco_button_highlighted.png");
     private static final ResourceLocation ECO_BUTTON_DISABLED =
-            ResourceLocation.fromNamespaceAndPath("neoecoae", "textures/gui/ae2_121/eco_button_disabled.png");
+            new ResourceLocation("neoecoae", "textures/gui/ae2_121/eco_button_disabled.png");
     private static final IGuiTexture PANEL_BORDER =
             new ResourceBorderTexture("neoecoae:textures/gui/storage_host_panel_border.png", 16, 16, 6, 6);
     private static final IGuiTexture SCROLLBAR_TRACK =

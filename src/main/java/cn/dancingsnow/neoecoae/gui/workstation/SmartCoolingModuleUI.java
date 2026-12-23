@@ -14,6 +14,9 @@ import cn.dancingsnow.neoecoae.gui.common.ECOModularUI;
 import cn.dancingsnow.neoecoae.gui.common.FluidHatchInterfaceConfig;
 import cn.dancingsnow.neoecoae.gui.common.RealSlotQuickMove;
 import cn.dancingsnow.neoecoae.gui.common.HostElements;
+import cn.dancingsnow.neoecoae.gui.common.HostText;
+import cn.dancingsnow.neoecoae.platform.nbt.NEStacks;
+import cn.dancingsnow.neoecoae.platform.ui.TankFluidTransfer;
 import cn.dancingsnow.neoecoae.gui.theme.AETextures;
 import cn.dancingsnow.neoecoae.gui.theme.ECOIcon;
 import cn.dancingsnow.neoecoae.integration.ae2.keyreuse.ECOKeyFactory;
@@ -52,7 +55,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 
 /** The panel and all movable sprites share the 256 x 256 cooling atlas. */
 public final class SmartCoolingModuleUI {
@@ -164,40 +167,40 @@ public final class SmartCoolingModuleUI {
         root.addChild(place(arrow, 99, 46, 6, 7));
         root.addChild(text("buffer-label", tr("buffer_label"), 116, 26, 50, 8, 8, TEXT, Horizontal.LEFT));
         var amount = text("buffer-amount", Component.empty(), 116, 36, 50, 8, 7, ACCENT, Horizontal.LEFT);
-        int capacity = host.tank.getCapacity();
+        long capacity = host.tank.getCapacity();
         FluidSlot coolant = new FluidSlot() {
-            private int shownAmount = -1;
+            private long shownAmount = -1;
 
             @Override
             public void drawBackgroundAdditional(GUIContext context) {
                 super.drawBackgroundAdditional(context);
                 // The tank widget synchronizes silently; refresh the label only when the amount changes.
-                int stored = getValue().getAmount();
+                long stored = getValue().getAmount();
                 if (stored != shownAmount) {
                     shownAmount = stored;
-                    amount.setText(tr("buffer_amount", number(stored)));
+                    amount.setText(tr("buffer_amount", HostText.fluid(stored)));
                 }
             }
-        }.bind(host.tank, 0)
+        }.bind(TankFluidTransfer.of(host.tank), 0)
             .setAllowClickFilled(false).setAllowClickDrained(true);
         coolant.setId("coolant");
         coolant.amountLabel.setDisplay(false);
         coolant.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
-        amount.setText(tr("buffer_amount", number(coolant.getValue().getAmount())));
+        amount.setText(tr("buffer_amount", HostText.fluid(coolant.getValue().getAmount())));
         tooltip(amount, () -> List.of(
-                tr("buffer_amount", DisplayNumbers.grouped(coolant.getValue().getAmount()))
+                tr("buffer_amount", HostText.fluid(coolant.getValue().getAmount()))
                         .withStyle(ChatFormatting.YELLOW),
-                tr("buffer_target", DisplayNumbers.grouped(capacity)),
-                tr("buffer_hint", DisplayNumbers.grouped(capacity)).withStyle(ChatFormatting.GRAY)
+                tr("buffer_target", HostText.fluid(capacity)),
+                tr("buffer_hint", HostText.fluid(capacity)).withStyle(ChatFormatting.GRAY)
         ));
         coolant.layout(layout -> layout.paddingAll(1));
         root.addChild(HostElements.absolute(coolant, 93, 56, 18, 18));
         root.addChild(amount);
         root.addChild(text("coolant-use-label", tr("use_label"), 116, 56, 50, 8, 8, TEXT, Horizontal.LEFT));
-        var usage = text("coolant-use-value", tr("coolant_value", number(view.coolantPerTick)),
+        var usage = text("coolant-use-value", tr("coolant_value", HostText.fluid(view.coolantPerTick)),
                 116, 66, 50, 8, 7, ACCENT, Horizontal.LEFT);
         tooltip(usage, () -> List.of(
-                tr("coolant_use"), tr("coolant_value", DisplayNumbers.grouped(view.coolantPerTick))
+                tr("coolant_use"), tr("coolant_value", HostText.fluid(view.coolantPerTick))
         ));
         root.addChild(usage);
 
@@ -233,7 +236,7 @@ public final class SmartCoolingModuleUI {
                 control.refreshTarget();
             }
             status.textStyle(style -> style.textColor(view.phase.color));
-            usage.setText(tr("coolant_value", number(view.coolantPerTick)));
+            usage.setText(tr("coolant_value", HostText.fluid(view.coolantPerTick)));
             energy.setText(tr("energy_value", number(Math.round(view.power))));
         });
         state.bind(DataBindingBuilder.tagS2C(() -> snapshot(host)).build());
@@ -268,8 +271,7 @@ public final class SmartCoolingModuleUI {
             // Use the same JEI/EMI fluid target and packet as the fluid input hatch.
             addWidget(new PhantomFluidWidget(null, 0, 0, 0, 18, 18, () -> {
                 FluidStack fluid = value();
-                return com.lowdragmc.lowdraglib.side.fluid.FluidStack.create(
-                    fluid.getFluid(), fluid.getAmount(), fluid.getTag());
+                return TankFluidTransfer.toLdLib(fluid);
             }, fluid -> {
                 if (!canEdit(host, player, this)) {
                     return;
@@ -325,7 +327,7 @@ public final class SmartCoolingModuleUI {
             carried = player.getMainHandItem();
         }
         var updated = FluidHatchInterfaceConfig.click(current, carried, button);
-        host.setMarkedCoolant(updated == null ? FluidStack.EMPTY : ((AEFluidKey) updated.what()).toStack(1));
+        host.setMarkedCoolant(updated == null ? FluidStack.EMPTY : NEStacks.fluid((AEFluidKey) updated.what(), 1));
     }
 
     private static boolean canEdit(
@@ -412,7 +414,7 @@ public final class SmartCoolingModuleUI {
         tag.putDouble("target", host.getTargetTemperatureKelvin());
         tag.putDouble("temperature", controller == null
                 ? LargeWorkstationThermal.MIN_TEMPERATURE : controller.getTemperatureKelvin());
-        tag.putInt("coolant", controller == null
+        tag.putLong("coolant", controller == null
             ? LargeWorkstationThermal.COOLANT_PER_TICK * ECOLargeIntegratedWorkingStationBlockEntity.SMART_COOLING_COOLANT_MULTIPLIER
             : controller.getCoolantPerTick());
         tag.putDouble("power", controller == null
@@ -587,7 +589,7 @@ public final class SmartCoolingModuleUI {
         Component hint = Component.empty();
         double target = ECOLargeIntegratedWorkingStationInputHatchBlockEntity.DEFAULT_TARGET_TEMPERATURE;
         double temperature = LargeWorkstationThermal.MIN_TEMPERATURE;
-        int coolantPerTick;
+        long coolantPerTick;
         double power = ECOLargeIntegratedWorkingStationBlockEntity.SMART_COOLING_AE_PER_TICK;
 
         void read(Tag value) {
@@ -598,7 +600,7 @@ public final class SmartCoolingModuleUI {
             phase = phases[JdkCompat.clamp(tag.getByte("phase"), 0, phases.length - 1)];
             target = tag.getDouble("target");
             temperature = tag.getDouble("temperature");
-            coolantPerTick = Math.max(0, tag.getInt("coolant"));
+            coolantPerTick = Math.max(0, tag.getLong("coolant"));
             power = Math.max(0, tag.getDouble("power"));
         }
     }

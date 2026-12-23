@@ -124,7 +124,7 @@ While **overclocked**, once parallel capacity **exceeds** the batch limit of all
 - A full output hatch prevents further cooling
 - Every craft consumes cooling points
 
-| Default coolant                                                                 | Cooling points per 100 mB | Maximum overclock level |
+| Default coolant                                                                 | Cooling points per 0.1 B | Maximum overclock level |
 |-----------------------------------------------------------------------|-----------------|------------|
 | <ItemImage id="minecraft:water_bucket" scale="0.6" />Water                | 1500            | 2          |
 | Liquid Sodium                                                                   | 5000            | 6          |

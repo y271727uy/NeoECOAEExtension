@@ -10,7 +10,7 @@ public final class ClientUIBridge {
     }
 
     public static <T> T call(String methodName, Class<?> paramType, Object arg, Class<T> resultType, Supplier<T> fallback) {
-        if (net.minecraftforge.fml.loading.FMLEnvironment.dist != net.minecraftforge.api.distmarker.Dist.CLIENT) {
+        if (!cn.dancingsnow.neoecoae.platform.NEPlatform.isClient()) {
             return fallback.get();
         }
         try {

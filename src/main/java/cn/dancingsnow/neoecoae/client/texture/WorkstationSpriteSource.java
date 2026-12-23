@@ -93,21 +93,21 @@ public record WorkstationSpriteSource(Map<String, ResourceLocation> palettes) im
                     image = NativeImage.read(input);
                     var animation = mask.metadata().getSection(AnimationMetadataSection.SERIALIZER)
                         .orElse(AnimationMetadataSection.EMPTY);
-                    var forge = mask.metadata().getSection(net.minecraftforge.client.textures.ForgeTextureMetadata.SERIALIZER).orElse(null);
+
                     FrameSize size = animation.calculateFrameSize(image.getWidth(), image.getHeight());
                     if (image.getWidth() % size.width() != 0 || image.getHeight() % size.height() != 0) {
                         throw new IllegalArgumentException("Invalid workstation mask frame size");
                     }
                     int[] paletteColors = colors.get();
-                    if (paletteColors == null) return new SpriteContents(sprite, size, image, animation, forge);
+                    if (paletteColors == null) return new SpriteContents(sprite, size, image, animation);
                     int color = paletteColors[layer.index()];
                     if (working) {
                         var blinkingAnimation = mask.metadata().getSection(AnimationMetadataSection.SERIALIZER).orElseGet(() ->
                             new AnimationMetadataSection(List.of(), size.width(), size.height(), 15, true));
-                        return blinking(sprite, size, image, blinkingAnimation, forge, color, paletteColors[layer.brightIndex()]);
+                        return blinking(sprite, size, image, blinkingAnimation, color, paletteColors[layer.brightIndex()]);
                     }
                     image.applyToAllPixels(pixel -> color(pixel, color));
-                    return new SpriteContents(sprite, size, image, animation, forge);
+                    return new SpriteContents(sprite, size, image, animation);
                 } catch (java.io.IOException | RuntimeException exception) {
                     if (image != null) image.close();
                     LOGGER.warn("Unable to load workstation sprite {}", sprite, exception);
@@ -118,7 +118,7 @@ public record WorkstationSpriteSource(Map<String, ResourceLocation> palettes) im
     }
 
     private static SpriteContents blinking(ResourceLocation id, FrameSize size, NativeImage mask,
-                                           AnimationMetadataSection animation, net.minecraftforge.client.textures.ForgeTextureMetadata forge, int dim, int bright) {
+                                           AnimationMetadataSection animation, int dim, int bright) {
         NativeImage image = null;
         try (mask) {
             image = new NativeImage(mask.getWidth(), Math.multiplyExact(mask.getHeight(), 2), false);
@@ -142,7 +142,7 @@ public record WorkstationSpriteSource(Map<String, ResourceLocation> palettes) im
             }
             var animated = new AnimationMetadataSection(frames, size.width(), size.height(),
                 animation.getDefaultFrameTime(), animation.isInterpolatedFrames());
-            return new SpriteContents(id, size, image, animated, forge);
+            return new SpriteContents(id, size, image, animated);
         } catch (RuntimeException | Error exception) {
             if (image != null) image.close();
             throw exception;

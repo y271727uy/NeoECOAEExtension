@@ -72,7 +72,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.items.IItemHandlerModifiable;
+
 import org.jetbrains.annotations.Nullable;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -116,8 +116,7 @@ public class ECOMachineInterfaceBlockEntity<C extends NECluster<C>> extends NEBl
     private final AppEngInternalInventory fuzzyPlanningInventory = new AppEngInternalInventory(
         this, FUZZY_PLANNING_SLOT_COUNT, 1
     );
-    private final IItemHandlerModifiable fuzzyPlanningItemHandler =
-        (IItemHandlerModifiable) fuzzyPlanningInventory.toItemHandler();
+
     // Menu-only counters: LDLib UI bindings provide their S2C values.
     private long transferredLastTick;
     private int patternTransferInserted;
@@ -266,8 +265,8 @@ public class ECOMachineInterfaceBlockEntity<C extends NECluster<C>> extends NEBl
             || supportsIntegratedWorkingStationInterfaceUi() || supportsComputationInterfaceUi();
     }
 
-    public IItemHandlerModifiable getFuzzyPlanningItemHandler() {
-        return fuzzyPlanningItemHandler;
+    public InternalInventory getFuzzyPlanningItemHandler() {
+        return fuzzyPlanningInventory;
     }
 
     public Set<ResourceLocation> getFuzzyPlanningItemIds() {
@@ -293,7 +292,7 @@ public class ECOMachineInterfaceBlockEntity<C extends NECluster<C>> extends NEBl
             || player.blockPosition().distSqr(worldPosition) > 64.0D) {
             return;
         }
-        fuzzyPlanningItemHandler.setStackInSlot(
+        fuzzyPlanningInventory.setItemDirect(
             slot,
             stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1)
         );

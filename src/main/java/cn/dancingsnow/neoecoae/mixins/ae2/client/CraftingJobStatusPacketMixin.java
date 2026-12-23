@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Routes network-tagged crafting status notifications into per-network pin storage instead of global PinnedKeys. */
-@Mixin(value = CraftingJobStatusPacket.class, remap = false)
+@Mixin(value = CraftingJobStatusPacket.class)
 public abstract class CraftingJobStatusPacketMixin {
     @Shadow
     @Final

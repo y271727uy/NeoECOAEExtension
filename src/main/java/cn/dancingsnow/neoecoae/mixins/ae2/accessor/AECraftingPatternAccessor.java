@@ -6,7 +6,7 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(value = AECraftingPattern.class, remap = false)
+@Mixin(value = AECraftingPattern.class)
 public interface AECraftingPatternAccessor {
     @Accessor("recipe")
     CraftingRecipe neoecoae$getRecipe();

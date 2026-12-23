@@ -9,6 +9,7 @@ import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.UpgradeInventories;
 import appeng.core.AEConfig;
+import appeng.hooks.AEToolItem;
 import appeng.core.localization.GuiText;
 import appeng.core.localization.PlayerMessages;
 import appeng.core.localization.Tooltips;
@@ -48,7 +49,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-public class ECOStorageCellItem extends Item implements IBasicECOCellItem {
+public class ECOStorageCellItem extends Item implements IBasicECOCellItem, AEToolItem {
 
     @Getter
     private final IECOTier tier;

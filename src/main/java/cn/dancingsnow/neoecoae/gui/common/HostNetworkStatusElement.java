@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.Mth;
 
+import cn.dancingsnow.neoecoae.platform.ui.GuiText;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -80,7 +81,7 @@ public final class HostNetworkStatusElement {
         String text = component.getString();
         TextColor textColor = component.getStyle().getColor();
         int color = textColor == null ? fallbackColor : textColor.getValue();
-        context.graphics.drawString(font, text, x / TEXT_SCALE, baseY / TEXT_SCALE,
+        GuiText.draw(context.graphics, font, text, x / TEXT_SCALE, baseY / TEXT_SCALE,
             0xFF000000 | color, false);
         return x + font.width(text) * TEXT_SCALE;
     }
@@ -168,7 +169,7 @@ public final class HostNetworkStatusElement {
                     ? (float) Math.sin(now / 180.0D + index * 0.65D) * 0.75F
                     : 0.0F;
                 int color = animatedColor(now, index);
-                context.graphics.drawString(font, character, x / TEXT_SCALE,
+                GuiText.draw(context.graphics, font, character, x / TEXT_SCALE,
                     (baseY + wave) / TEXT_SCALE, 0xFF000000 | color, false);
                 x += font.width(character) * TEXT_SCALE;
             }

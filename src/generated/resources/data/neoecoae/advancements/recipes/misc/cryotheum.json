@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "tag": "forge:dusts/energized_crystal"
+            "tag": "c:energized_crystal_dusts"
           }
         ]
       },

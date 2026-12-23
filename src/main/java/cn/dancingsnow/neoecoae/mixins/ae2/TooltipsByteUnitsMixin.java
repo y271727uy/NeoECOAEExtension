@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Backports AE2 15.4.11's byte unit table fix when the broken 15.4.10 table is present. */
-@Mixin(value = Tooltips.class, remap = false)
+@Mixin(value = Tooltips.class)
 public abstract class TooltipsByteUnitsMixin {
     @Shadow @Final @Mutable public static long[] BYTE_NUMS;
 

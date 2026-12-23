@@ -403,7 +403,7 @@ public final class NetworkInventoryCache {
             long next = amounts.getLong(key);
             if (next == pendingAmounts.getLong(i)) continue;
             if (published != null && next == 0) {
-                published.remove(key);
+                published.set(key, 0);
                 removed = true;
             } else if (published != null) {
                 published.set(key, next);

@@ -3,7 +3,7 @@ package cn.dancingsnow.neoecoae.mixins.extendedae;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
 import cn.dancingsnow.neoecoae.api.storage.ECOStorageCells;
-import com.glodblock.github.extendedae.common.tileentities.TileExIOPort;
+import com.github.glodblock.extendedae.common.tileentities.TileExIOPort;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.world.item.ItemStack;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 // This class-level guard is the only protection when ExtendedAE is absent.
 @Pseudo
-@Mixin(value = TileExIOPort.class, remap = false)
+@Mixin(value = TileExIOPort.class)
 public class ExtendedAeIOPortBlockEntityMixin {
     @WrapOperation(method = "tickingRequest", at = @At(value = "INVOKE", target = "Lappeng/api/storage/StorageCells;getCellInventory(Lnet/minecraft/world/item/ItemStack;Lappeng/api/storage/cells/ISaveProvider;)Lappeng/api/storage/cells/StorageCell;"))
     private StorageCell wrapGetCellInventory(ItemStack inventory, ISaveProvider ch, Operation<StorageCell> original) {

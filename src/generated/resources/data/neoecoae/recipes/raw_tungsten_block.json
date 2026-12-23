@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "A": {
-      "tag": "forge:raw_materials/tungsten"
+      "tag": "c:raw_tungsten_ores"
     }
   },
   "pattern": [

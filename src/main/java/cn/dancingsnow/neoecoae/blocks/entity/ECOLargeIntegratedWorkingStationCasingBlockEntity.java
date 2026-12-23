@@ -18,13 +18,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.energy.IEnergyStorage;
+import team.reborn.energy.api.EnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
 /** Upper casing side connections share the controller's existing power buffer. */
 public class ECOLargeIntegratedWorkingStationCasingBlockEntity
     extends ECOMachineCasingBlockEntity<NEIntegratedWorkingStationCluster> implements IExternalPowerSink {
-    private final IEnergyStorage energyAdapter = new ForgeEnergyAdapter(this);
+    private final EnergyStorage energyAdapter = new ForgeEnergyAdapter(this);
 
     public ECOLargeIntegratedWorkingStationCasingBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state,
         NEClusterCalculator.Factory<NEIntegratedWorkingStationCluster> factory) {
@@ -58,11 +58,11 @@ public class ECOLargeIntegratedWorkingStationCasingBlockEntity
         boolean port = formed && cluster != null && cluster.isTopPowerPort(worldPosition);
         if (state.getValue(ECOLargeIntegratedWorkingStationCasing.POWER_PORT) != port) {
             level.setBlock(worldPosition, state.setValue(ECOLargeIntegratedWorkingStationCasing.POWER_PORT, port), Block.UPDATE_CLIENTS);
-            cn.dancingsnow.neoecoae.platform.ForgeBlockCapabilities.refresh(this);
+
         }
     }
 
-    public @Nullable IEnergyStorage getEnergyStorage(@Nullable Direction side) {
+    public @Nullable EnergyStorage getEnergyStorage(@Nullable Direction side) {
         return side != null && side.getAxis().isHorizontal() && powerController() != null ? energyAdapter : null;
     }
 

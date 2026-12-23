@@ -292,7 +292,7 @@ public class UIElement extends WidgetGroup {
             if(event.hoverTooltips!=null&&(!event.hoverTooltips.tooltips().isEmpty()||event.hoverTooltips.image() instanceof net.minecraft.world.inventory.tooltip.TooltipComponent)){
                 var tooltipComponent=event.hoverTooltips.image() instanceof net.minecraft.world.inventory.tooltip.TooltipComponent component ? component : null;
                 if(gui!=null&&gui.getModularUIGui()!=null)gui.getModularUIGui().setHoverTooltip(event.hoverTooltips.tooltips(),event.hoverTooltips.image() instanceof net.minecraft.world.item.ItemStack stack ? stack : net.minecraft.world.item.ItemStack.EMPTY,null,tooltipComponent);
-                else if(event.hoverTooltips.tooltips().isEmpty())graphics.renderComponentTooltipFromElements(net.minecraft.client.Minecraft.getInstance().font,java.util.List.of(com.mojang.datafixers.util.Either.right(tooltipComponent)),mouseX,mouseY,net.minecraft.world.item.ItemStack.EMPTY);
+                else if(event.hoverTooltips.tooltips().isEmpty())graphics.renderTooltipInternal(net.minecraft.client.Minecraft.getInstance().font,java.util.List.of(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(tooltipComponent)),mouseX,mouseY,net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE);
                 else graphics.renderTooltip(net.minecraft.client.Minecraft.getInstance().font,event.hoverTooltips.tooltips(),java.util.Optional.ofNullable(tooltipComponent),mouseX,mouseY);
             }
         }

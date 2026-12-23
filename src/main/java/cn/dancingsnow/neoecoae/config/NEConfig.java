@@ -2,15 +2,13 @@ package cn.dancingsnow.neoecoae.config;
 
 import cn.dancingsnow.neoecoae.platform.JdkCompat;
 
-import cn.dancingsnow.neoecoae.NeoECOAE;
+
 import cn.dancingsnow.neoecoae.blocks.entity.LargeWorkstationThermalDifficulty;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.fastpath.verify.ECOCraftingFastPathCache;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.common.ForgeConfigSpec;
 
-@EventBusSubscriber(modid = NeoECOAE.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+
 public class NEConfig {
     public static final int PATTERN_BUS_SLOTS_PER_PAGE = 63;
     public static final int PATTERN_BUS_MIN_PAGES = 1;
@@ -97,7 +95,7 @@ public class NEConfig {
         .defineInRange("outputTransferIntervalTicks", 1, 1, 20);
 
     private static final ForgeConfigSpec.LongValue STORAGE_OUTPUT_FLUSH_THRESHOLD = BUILDER
-        .comment("获得轮转配额的资源达到此数量时提前排出（物品个数、流体 mB）；不改变每轮最多五种资源的公平预算。",
+        .comment("获得轮转配额的资源达到此数量时提前排出（物品个数、流体 droplet）；不改变每轮最多五种资源的公平预算。",
             "A queued key at this raw amount may flush before the interval. The five-key fairness budget is unchanged.")
         .defineInRange("outputFlushThreshold", 64L, 1L, Long.MAX_VALUE);
 
@@ -122,12 +120,12 @@ public class NEConfig {
     private static final ForgeConfigSpec.EnumValue<LargeWorkstationThermalDifficulty> LARGE_WORKSTATION_THERMAL_DIFFICULTY = BUILDER
         .comment(
             "大型集成工作站温度机制的难度，默认 MEDIUM。",
-            "NONE：关闭温度机制，使用冷却液模式：同时开启超频与主动冷却，水/钠/凛冰分别提供 16384/65536/262144 并行，常规为 256；仅在超频批次实际推进时消耗 100 mB 冷却液，全部档位保持 1 倍配方能耗。",
+            "NONE：关闭温度机制，使用冷却液模式：同时开启超频与主动冷却，水/钠/凛冰分别提供 16384/65536/262144 并行，常规为 256；仅在超频批次实际推进时消耗 0.1 B 冷却液，全部档位保持 1 倍配方能耗。",
             "EASY：100 °C 过热停机，冷却液按固定速率降温，没有过热惩罚。",
             "MEDIUM：85 °C 起进入过热区，耗电、加工速度和并行上限逐步受罚，125 °C 过热停机；冷却速度随温度升高而加快。",
             "修改后重新进入世界或重启服务器。",
             "Large workstation thermal difficulty. MEDIUM by default.",
-            "NONE: no temperature; coolant mode, where overclock plus active cooling selects 16384/65536/262144 parallel from water/sodium/cryotheum (normal 256), consuming 100 mB only when an overclocked batch advances, at x1 recipe energy.",
+            "NONE: no temperature; coolant mode, where overclock plus active cooling selects 16384/65536/262144 parallel from water/sodium/cryotheum (normal 256), consuming 0.1 B only when an overclocked batch advances, at x1 recipe energy.",
             "EASY: 100 °C overheat shutdown, fixed coolant cooling rates and no overheat penalty.",
             "MEDIUM: above 85 °C energy, speed and parallel limit are penalised progressively, shutting down at 125 °C; cooling grows with temperature.",
             "Reopen the world or restart the server after changing this option.")
@@ -298,19 +296,12 @@ public class NEConfig {
     public static volatile boolean ecoDispatchWatchdogDebug = false;
     public static volatile boolean ecoCraftingOutputDeliveryDebug = false;
 
-    @SubscribeEvent
-    public static void onLoad(ModConfigEvent.Loading event) {
-        if (event.getConfig().getSpec() == SPEC) applyConfig();
+    public static void apply(ModConfig config) {
+        if (config.getSpec() == SPEC) applyConfig();
     }
 
-    @SubscribeEvent
-    public static void onReload(ModConfigEvent.Reloading event) {
-        if (event.getConfig().getSpec() == SPEC) applyConfig();
-    }
-
-    @SubscribeEvent
-    public static void onUnload(ModConfigEvent.Unloading event) {
-        if (event.getConfig().getSpec() != SPEC) return;
+    public static void unload(ModConfig config) {
+        if (config.getSpec() != SPEC) return;
         ecoPlanningStageDebug = false;
         ecoCraftSubmissionDebug = false;
         ecoDispatchWatchdogDebug = false;

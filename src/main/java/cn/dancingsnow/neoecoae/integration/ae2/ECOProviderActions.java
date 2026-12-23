@@ -88,7 +88,7 @@ public final class ECOProviderActions {
                 try {
                     var craftingMachine = ICraftingMachine.of(level, pos, inputSide, machine);
                     if ((craftingMachine != null && craftingMachine.acceptsPlans())
-                            || PatternProviderTarget.get(level, pos, machine, inputSide, IActionSource.empty()) != null) {
+                            || acceptsPatternInput(level, pos, inputSide)) {
                         targets.add(new Target(level.dimension().location(), pos));
                     }
                 } catch (RuntimeException | LinkageError unsupported) {
@@ -170,21 +170,6 @@ public final class ECOProviderActions {
         }
     }
 
-    public static List<Source> findMachines(List<Target> targets, Level context) {
-        if (context == null || context.isClientSide || context.getServer() == null) return List.of();
-        var machines = new LinkedHashMap<String, Source>();
-        for (var target : targets) {
-            var level = context.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, target.dimension()));
-            if (level == null || !level.hasChunkAt(target.position())) continue;
-            var be = level.getBlockEntity(target.position());
-            if (be == null || be.isRemoved()) continue;
-            Object machine = member(be, "getMetaMachine");
-            if (machine == null || member(machine, "getRecipeLogic") == null) continue;
-            var source = new Source(machine, be, null, be.getBlockState().getBlock().getName());
-            machines.putIfAbsent(source.id(), source);
-        }
-        return List.copyOf(machines.values());
-    }
 
     static Source locate(ICraftingProvider provider) {
         Object current = provider;
@@ -197,10 +182,7 @@ public final class ECOProviderActions {
                     host instanceof AEBasePart part ? part.getSide() : null,
                     patternHost.getTerminalIcon().getDisplayName());
             }
-            Object holder = member(current, "getHolder");
-            if (holder instanceof BlockEntity be && be.getLevel() != null && member(be, "getMetaMachine") == current) {
-                return new Source(current, be, null, be.getBlockState().getBlock().getName());
-            }
+
             Object next = member(current, "getLogic");
             if (next == current) break;
             current = next;
@@ -230,13 +212,9 @@ public final class ECOProviderActions {
                 patternHost.openMenu(player, new ECORemoteProviderLocator(blockEntity, side));
                 return previous != player.containerMenu;
             }
-            return ECORemoteMachineUI.open(blockEntity, host, player);
+            return false;
         }
 
-        public boolean openMachine(ServerPlayer player) {
-            return available(player) && member(blockEntity, "getMetaMachine") == host
-                && member(host, "getRecipeLogic") != null && ECORemoteMachineUI.open(blockEntity, host, player);
-        }
 
         private boolean available(ServerPlayer player) {
             var level = blockEntity.getLevel();
@@ -244,6 +222,13 @@ public final class ECOProviderActions {
                 && !blockEntity.isRemoved() && level.getBlockEntity(blockEntity.getBlockPos()) == blockEntity
                 && level.mayInteract(player, blockEntity.getBlockPos());
         }
+    }
+
+    /** The same lookup AE2's pattern provider uses: an ME storage first, then any external storage. */
+    private static boolean acceptsPatternInput(ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) {
+        if (appeng.api.storage.MEStorage.SIDED.find(level, pos, side) != null) return true;
+        return appeng.parts.automation.StackWorldBehaviors.createExternalStorageStrategies(level, pos, side).values().stream()
+            .anyMatch(strategy -> strategy.createWrapper(false, () -> {}) != null);
     }
 
     static Object member(Object object, String name) {

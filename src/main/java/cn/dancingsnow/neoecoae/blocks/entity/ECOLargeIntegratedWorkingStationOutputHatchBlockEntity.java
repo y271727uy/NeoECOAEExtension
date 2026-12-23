@@ -13,16 +13,16 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
+import cn.dancingsnow.neoecoae.util.AdjacentFluidStorages;
+import cn.dancingsnow.neoecoae.util.NEFluidTank;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.minecraft.server.level.ServerLevel;
 
 public class ECOLargeIntegratedWorkingStationOutputHatchBlockEntity
     extends NEBlockEntity<NEIntegratedWorkingStationCluster, ECOLargeIntegratedWorkingStationOutputHatchBlockEntity> implements NEBlockEntityUI {
-    public static final int CAPACITY = 1_024_000;
+    public static final long CAPACITY = 1_024 * FluidConstants.BUCKET;
 
-    public final FluidTank tank = new FluidTank(CAPACITY) {
+    public final NEFluidTank tank = new NEFluidTank(CAPACITY) {
         @Override
         protected void onContentsChanged() {
             setChanged();
@@ -45,22 +45,17 @@ public class ECOLargeIntegratedWorkingStationOutputHatchBlockEntity
         }
     }
 
-    private final cn.dancingsnow.neoecoae.util.AdjacentFluidHandlers adjacentFluidHandlers =
-        new cn.dancingsnow.neoecoae.util.AdjacentFluidHandlers();
+    private final AdjacentFluidStorages neighbours = new AdjacentFluidStorages();
 
     public void tick(Level level, BlockPos pos, BlockState state) {
-        if (level.isClientSide || tank.isEmpty()) return;
+        if (!(level instanceof ServerLevel serverLevel) || tank.isEmpty()) return;
         var cluster = getCluster();
         for (Direction face : Direction.values()) {
             BlockPos neighborPos = pos.relative(face);
             if (cluster != null && cluster.containsBlockEntity(level.getBlockEntity(neighborPos))) {
                 continue;
             }
-            IFluidHandler target = adjacentFluidHandlers.get(level, pos, face);
-            if (target != null
-                && !FluidUtil.tryFluidTransfer(target, tank, tank.getFluidAmount(), true).isEmpty()) {
-                return;
-            }
+            if (neighbours.push(serverLevel, pos, face, tank)) return;
         }
     }
 

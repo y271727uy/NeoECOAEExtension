@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "mezz.jei.common.ingredients.DecoratingIngredientRenderer", remap = false)
+@Mixin(targets = "mezz.jei.common.ingredients.DecoratingIngredientRenderer")
 public abstract class WorkstationIngredientDecorationsMixin {
     @Shadow @Final private IIngredientRenderer<?> delegate;
 

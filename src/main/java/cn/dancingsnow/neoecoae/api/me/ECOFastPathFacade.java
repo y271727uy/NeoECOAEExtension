@@ -10,7 +10,6 @@ import cn.dancingsnow.neoecoae.api.me.provider.ECOFastPathDispatchProvider;
 import cn.dancingsnow.neoecoae.api.me.provider.ECOJobAwareCraftingProvider;
 import cn.dancingsnow.neoecoae.api.me.provider.ECOParallelCraftingProvider;
 import cn.dancingsnow.neoecoae.api.me.provider.ECOIndeterminateBatchException;
-import cn.dancingsnow.neoecoae.integration.extendedaeplus.ECOExtendedAEPlusMatrixBridge;
 import cn.dancingsnow.neoecoae.integration.ae2.ECOExternalProviderBlocking;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.batch.plan.ECOStatefulBatchPlanner;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.batch.provider.ECOParallelProviderAdapter;
@@ -137,7 +136,7 @@ public final class ECOFastPathFacade {
     }
 
     public static boolean supports(ICraftingProvider provider) {
-        return supportsNativeProvider(provider) || ECOExtendedAEPlusMatrixBridge.supportsProvider(provider);
+        return supportsNativeProvider(provider);
     }
 
     public static boolean supportsNativeProvider(ICraftingProvider provider) {
@@ -146,8 +145,7 @@ public final class ECOFastPathFacade {
 
     @Nullable
     public static ECOFastPathDispatchProvider resolveProvider(ICraftingProvider provider) {
-        var nativeProvider = resolveNativeProvider(provider);
-        return nativeProvider != null ? nativeProvider : ECOExtendedAEPlusMatrixBridge.adapt(provider);
+        return resolveNativeProvider(provider);
     }
 
     public static @Nullable ECOFastPathDispatchProvider resolveNativeProvider(ICraftingProvider provider) {

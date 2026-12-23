@@ -1,5 +1,6 @@
 package cn.dancingsnow.neoecoae.blocks.entity.storage;
 
+import appeng.api.inventories.InternalInventory;
 import appeng.api.stacks.AEKey;
 import appeng.api.orientation.OrientationStrategies;
 import appeng.api.orientation.RelativeSide;
@@ -68,7 +69,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.items.IItemHandlerModifiable;
+
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -143,8 +144,8 @@ public class ECOStorageSystemBlockEntity extends NEBlockEntity<NEStorageCluster,
     private final ECOStorageComponentSlot componentSlot = new ECOStorageComponentSlot(this);
     private final ECOInfiniteStorageModeController infiniteModeController =
             new ECOInfiniteStorageModeController(this);
-    private final IItemHandlerModifiable infiniteComponentItemHandler =
-            componentSlot.componentItemHandler((IItemHandlerModifiable) infiniteComponentInventory.toItemHandler());
+    private final InternalInventory infiniteComponentItemHandler =
+            componentSlot.componentItemHandler(infiniteComponentInventory);
 
     @DescSynced
     private int selectedEcoMegaBulkCell;

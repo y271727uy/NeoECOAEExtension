@@ -1,20 +1,35 @@
 package cn.dancingsnow.neoecoae.platform.recipe;
 
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 import net.minecraft.core.registries.BuiltInRegistries;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraftforge.common.crafting.CraftingHelper;
-import net.minecraftforge.fluids.FluidStack;
+
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 
 /** Explicit 1.20 recipe boundaries; large stack counts never pass through ItemStack's byte Count. */
 public final class RecipeJson {
     private RecipeJson() {}
+
+    /** Accepts SNBT text or an equivalent JSON object. */
+    static CompoundTag nbt(JsonElement element) {
+        try {
+            return TagParser.parseTag(element.isJsonObject()
+                ? new GsonBuilder().disableHtmlEscaping().create().toJson(element)
+                : GsonHelper.convertToString(element, "nbt"));
+        } catch (CommandSyntaxException invalid) {
+            throw new JsonSyntaxException("Invalid NBT entry: " + element, invalid);
+        }
+    }
 
     public static ItemStack item(JsonElement value) {
         if (value == null || value.isJsonNull()) return ItemStack.EMPTY;
@@ -28,7 +43,7 @@ public final class RecipeJson {
         if (count <= 0) throw new JsonSyntaxException("Item output count must be positive");
         ItemStack stack = new ItemStack(item, count);
         if (stack.isEmpty()) throw new JsonSyntaxException("Recipe output cannot be air");
-        if (json.has("nbt")) stack.setTag(CraftingHelper.getNBT(json.get("nbt")));
+        if (json.has("nbt")) stack.setTag(nbt(json.get("nbt")));
         return stack;
     }
 
@@ -55,11 +70,9 @@ public final class RecipeJson {
         if (json.size() == 0) return FluidStack.EMPTY;
         if (json.has("components")) throw new JsonSyntaxException("1.21 fluid components need an explicit NBT conversion");
         Fluid fluid = fluid(GsonHelper.getAsString(json, json.has("fluid") ? "fluid" : "id"));
-        int amount = GsonHelper.getAsInt(json, "amount");
+        long amount = GsonHelper.getAsLong(json, "amount");
         if (amount <= 0) throw new JsonSyntaxException("Fluid output amount must be positive");
-        FluidStack stack = new FluidStack(fluid, amount);
-        if (json.has("nbt")) stack.setTag(CraftingHelper.getNBT(json.get("nbt")));
-        return stack;
+        return new FluidStack(fluid, amount, json.has("nbt") ? nbt(json.get("nbt")) : null);
     }
 
     public static JsonObject fluid(FluidStack stack) {

@@ -15,7 +15,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 
 /** NBT transport for the controller. Registration order stays identical on both sides. */
 final class CraftingControllerSync {
@@ -51,7 +51,7 @@ final class CraftingControllerSync {
         tag.putInt("coolantAmount", Math.max(0, config.coolantAmount().getAsInt()));
         tag.putInt("coolantCapacity", Math.max(0, config.coolantCapacity().getAsInt()));
         tag.putInt("coolantMaxOverclock", config.coolantMaxOverclock().getAsInt());
-        tag.putInt("outputCapacity", Math.max(0, config.outputCapacity().getAsInt()));
+        tag.putLong("outputCapacity", Math.max(0, config.outputCapacity().getAsLong()));
         tag.putInt("activeWorkerCores", Math.max(0, config.activeWorkerCores().getAsInt()));
         tag.putInt("workerCores", Math.max(0, config.workerCores().getAsInt()));
         tag.putInt("singleCoreCapacity", Math.max(0, config.singleCoreCapacity().getAsInt()));
@@ -120,7 +120,7 @@ final class CraftingControllerSync {
         view.coolantAmount = Math.max(0, tag.getInt("coolantAmount"));
         view.coolantCapacity = Math.max(0, tag.getInt("coolantCapacity"));
         view.coolantMaxOverclock = tag.getInt("coolantMaxOverclock");
-        view.outputCapacity = Math.max(0, tag.getInt("outputCapacity"));
+        view.outputCapacity = Math.max(0, tag.getLong("outputCapacity"));
         view.activeWorkerCores = Math.max(0, tag.getInt("activeWorkerCores"));
         view.workerCores = Math.max(0, tag.getInt("workerCores"));
         view.singleCoreCapacity = Math.max(0, tag.getInt("singleCoreCapacity"));

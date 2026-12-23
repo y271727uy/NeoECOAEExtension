@@ -12,7 +12,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraftforge.fml.ModContainer;
+import cn.dancingsnow.neoecoae.NeoECOAE;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.config.ConfigTracker;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -28,6 +29,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Builds the Cloth screen by walking every registered {@link ForgeConfigSpec} of the mod, so a new config value
@@ -45,14 +47,15 @@ final class ClothConfigScreen {
         this.entries = entries;
     }
 
-    static Screen create(ModContainer container, Screen parent) {
+    static Screen create(Screen parent) {
+        String modName = FabricLoader.getInstance().getModContainer(NeoECOAE.MOD_ID).orElseThrow().getMetadata().getName();
         ConfigBuilder builder = ConfigBuilder.create()
             .setParentScreen(parent)
-            .setTitle(Component.translatable(LANG + "title", container.getModInfo().getDisplayName()));
+            .setTitle(Component.translatable(LANG + "title", modName));
         ClothConfigScreen screen = new ClothConfigScreen(builder.entryBuilder());
         for (ModConfig.Type type : ModConfig.Type.values()) {
             for (ModConfig config : ConfigTracker.INSTANCE.configSets().getOrDefault(type, Set.of())) {
-                if (config.getModId().equals(container.getModId()) && config.getSpec() instanceof ForgeConfigSpec spec) {
+                if (config.getModId().equals(NeoECOAE.MOD_ID) && config.getSpec() instanceof ForgeConfigSpec spec) {
                     screen.addCategory(builder, config, spec);
                 }
             }
@@ -139,22 +142,18 @@ final class ClothConfigScreen {
         };
         Object current = value.get();
         Object fallback = valueSpec.getDefault();
-        ForgeConfigSpec.Range range = valueSpec.getRange();
+        // The spec's range type is private; its own test covers ranges and validators alike.
+        Function invalid = next -> valueSpec.test(next)
+            ? Optional.empty() : Optional.of(Component.translatable(LANG + "invalid"));
         AbstractFieldBuilder field;
         if (current instanceof Boolean b) {
             field = entries.startBooleanToggle(name, b).setDefaultValue((Boolean) fallback).setSaveConsumer(save);
         } else if (current instanceof Integer i) {
-            var f = entries.startIntField(name, i).setDefaultValue((Integer) fallback).setSaveConsumer(save);
-            if (range != null) f.setMin((Integer) range.getMin()).setMax((Integer) range.getMax());
-            field = f;
+            field = entries.startIntField(name, i).setDefaultValue((Integer) fallback).setErrorSupplier(invalid).setSaveConsumer(save);
         } else if (current instanceof Long l) {
-            var f = entries.startLongField(name, l).setDefaultValue((Long) fallback).setSaveConsumer(save);
-            if (range != null) f.setMin((Long) range.getMin()).setMax((Long) range.getMax());
-            field = f;
+            field = entries.startLongField(name, l).setDefaultValue((Long) fallback).setErrorSupplier(invalid).setSaveConsumer(save);
         } else if (current instanceof Double d) {
-            var f = entries.startDoubleField(name, d).setDefaultValue((Double) fallback).setSaveConsumer(save);
-            if (range != null) f.setMin((Double) range.getMin()).setMax((Double) range.getMax());
-            field = f;
+            field = entries.startDoubleField(name, d).setDefaultValue((Double) fallback).setErrorSupplier(invalid).setSaveConsumer(save);
         } else if (current instanceof Enum<?> e) {
             field = entries.startEnumSelector(name, (Class) e.getDeclaringClass(), e)
                 .setDefaultValue((Enum) fallback)
@@ -162,10 +161,7 @@ final class ClothConfigScreen {
                 .setSaveConsumer(save);
         } else if (current instanceof String s) {
             field = entries.startStrField(name, s).setDefaultValue((String) fallback)
-                .setErrorSupplier(next -> valueSpec.test(next)
-                    ? Optional.empty()
-                    : Optional.of(Component.translatable(LANG + "invalid")))
-                .setSaveConsumer(save);
+                .setErrorSupplier(invalid).setSaveConsumer(save);
         } else {
             // Lists and custom types: shown, edited in the file. NeoECO declares none today.
             return entries.startTextDescription(Component.empty().append(name).append(": ")

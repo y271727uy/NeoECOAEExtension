@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "An Applied Energistics 2 addon providing ECO crafting, storage and computation systems, integrated workstations, and exact large-quantity handling.",
+  "authors": [
+    "DancingSnow",
+    "ZhuRuoLing",
+    "Yang120231",
+    "y271727uy"
+  ],
+  "license": "${mod_license}",
+  "icon": "icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "ae2": [
+      "cn.dancingsnow.neoecoae.NeoECOAE"
+    ],
+    "ae2:client": [
+      "cn.dancingsnow.neoecoae.client.NeoECOAEClient"
+    ],
+    "jei_mod_plugin": [
+      "cn.dancingsnow.neoecoae.integration.jei.NeoECOAEJeiPlugin"
+    ],
+    "emi": [
+      "cn.dancingsnow.neoecoae.integration.emi.NeoECOAEEmiPlugin"
+    ],
+    "modmenu": [
+      "cn.dancingsnow.neoecoae.integration.clothconfig.ModMenuIntegration"
+    ],
+    "fabric-datagen": [
+      "cn.dancingsnow.neoecoae.data.NEDataGen"
+    ],
+    "ldlib_pugin": [
+      "cn.dancingsnow.neoecoae.integration.ldlib.NELDLibPlugin"
+    ],
+    "jade": [
+      "cn.dancingsnow.neoecoae.integration.jade.ECODriveJadePlugin"
+    ]
+  },
+  "mixins": [
+    "neoecoae.mixins.json",
+    "neoecoae.terminal_big_amount.mixins.json",
+    "neoecoae.compat.ae2wtlib.mixins.json",
+    "neoecoae.compat.extendedae.mixins.json",
+    "neoecoae.compat.merequester.mixins.json"
+  ],
+  "accessWidener": "neoecoae.accesswidener",
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": ">=${fabric_api_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=17",
+    "ae2": ">=15.4.10 <16",
+    "ldlib": "*"
+  }
+}

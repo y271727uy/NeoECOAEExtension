@@ -4,7 +4,7 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
-import net.minecraftforge.client.model.IQuadTransformer;
+import com.lowdragmc.lowdraglib.client.bakedpipeline.IQuadTransformer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,8 +26,7 @@ final class BlockGridQuads {
                 vertices[offset + 1] = Float.floatToRawIntBits(Float.intBitsToFloat(vertices[offset + 1]) - origin.getY());
                 vertices[offset + 2] = Float.floatToRawIntBits(Float.intBitsToFloat(vertices[offset + 2]) - origin.getZ());
             }
-            return new BakedQuad(vertices, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade(),
-                quad.hasAmbientOcclusion());
+            return new BakedQuad(vertices, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade());
         }
     }
 
@@ -101,7 +100,7 @@ final class BlockGridQuads {
                     data[offset + IQuadTransformer.UV2] = Math.round(blockLight) | Math.round(skyLight) << 16;
                 }
                 parts.add(part(new BakedQuad(data, quad.getTintIndex(), quad.getDirection(), quad.getSprite(),
-                    quad.isShade(), quad.hasAmbientOcclusion()), partBrightness));
+                    quad.isShade()), partBrightness));
                 second = secondEnd;
             }
             first = firstEnd;

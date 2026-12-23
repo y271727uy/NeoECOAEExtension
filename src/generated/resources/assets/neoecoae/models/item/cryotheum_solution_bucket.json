@@ -1,5 +1,7 @@
 {
-  "parent": "forge:item/bucket",
-  "fluid": "neoecoae:cryotheum_solution",
-  "loader": "forge:fluid_container"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/bucket",
+    "layer1": "neoecoae:item/cryotheum_solution_bucket_fluid"
+  }
 }

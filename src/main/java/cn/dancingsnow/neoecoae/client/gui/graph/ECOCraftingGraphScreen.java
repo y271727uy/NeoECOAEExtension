@@ -188,8 +188,7 @@ public final class ECOCraftingGraphScreen extends Screen {
             toolbarY += 24;
         }
         var toolbarButton = new NEAe2Button(label, ignored -> action.run());
-        toolbarButton.setWidth(buttonWidth);
-        toolbarButton.setHeight(20);
+        toolbarButton.setSize(buttonWidth, 20);
         toolbarButton.setX(toolbarX);
         toolbarButton.setY(toolbarY);
         Button button = addRenderableWidget(toolbarButton);
@@ -575,7 +574,7 @@ public final class ECOCraftingGraphScreen extends Screen {
     public void onClose() {
         if (itemActionsVisible()) itemActions.close();
         else if (graph.view() != ClientCraftingGraph.View.MAIN) goRoot();
-        else if (liveProgress != null) net.minecraftforge.client.ForgeHooksClient.popGuiLayer(Minecraft.getInstance());
+
         else Minecraft.getInstance().setScreen(previous);
     }
 

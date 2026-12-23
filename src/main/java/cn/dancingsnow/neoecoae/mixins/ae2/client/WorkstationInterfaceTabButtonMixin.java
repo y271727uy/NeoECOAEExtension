@@ -8,11 +8,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(value = TabButton.class, remap = false)
+@Mixin(value = TabButton.class)
 public abstract class WorkstationInterfaceTabButtonMixin {
     @WrapOperation(method = "renderWidget", at = @At(value = "INVOKE",
         target = "Lappeng/client/gui/style/Blitter;dest(II)Lappeng/client/gui/style/Blitter;",
-        ordinal = 1, remap = false), remap = true)
+        ordinal = 1))
     private Blitter neoecoae$centerWorkstationTabIcon(Blitter foreground, int x, int y,
         Operation<Blitter> original) {
         var button = (TabButton) (Object) this;

@@ -1,7 +1,6 @@
 package cn.dancingsnow.neoecoae.grid.storage.listing;
 
 import appeng.api.storage.MEStorage;
-import cn.dancingsnow.neoecoae.integration.ae2lt.ECOAe2LtCallbacks;
 
 /**
  * Optional change marker for a mounted inventory. Equal versions guarantee an identical
@@ -14,7 +13,7 @@ public interface StorageListingVersion {
     static long current(MEStorage storage) {
         return storage instanceof StorageListingVersion versioned
                 ? versioned.neoecoae$listingVersion()
-                : ECOAe2LtCallbacks.listingRevision(storage);
+                : UNKNOWN;
     }
 
     long neoecoae$listingVersion();

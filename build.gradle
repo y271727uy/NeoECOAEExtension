@@ -1,117 +1,62 @@
 plugins {
-    id 'java-library'
+    id 'fabric-loom' version "${loom_version}"
     id 'maven-publish'
-    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
 }
 
 group = mod_group_id
 version = mod_version
-base.archivesName = mod_id
+base.archivesName = "${mod_id}-fabric"
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 java.withSourcesJar()
 
-def keyReuseAcceptance = providers.gradleProperty('keyReuseAcceptance').map { it.toBoolean() }.getOrElse(false)
-def storagePerformanceAcceptance = providers.gradleProperty('storagePerformanceAcceptance').map { it.toBoolean() }.getOrElse(false)
-def acceptanceEnabled = providers.gradleProperty('acceptance').map { it.toBoolean() }.getOrElse(false) || keyReuseAcceptance || storagePerformanceAcceptance
-
-// In-game acceptance harnesses share one source set and never ship in the published mod JAR.
-sourceSets.create('acceptance') {
-    if (storagePerformanceAcceptance && !keyReuseAcceptance) java.include '**/StoragePerformanceAcceptance.java'
-    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-    runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
-}
-
+// Optional mods that can be put on the development runtime: -PportingProfile=<name>
 def runtimeProfiles = [
-        base          : [],
-        extended      : ['expatternprovider', 'glodium'],
-        advanced      : ['advanced_ae', 'geckolib'],
-        datagen       : ['expatternprovider', 'glodium', 'advanced_ae', 'geckolib'],
-        plus          : ['expatternprovider', 'glodium', 'extendedae_plus'],
-        lightning     : ['ae2lt', 'thunderbolt'],
-        omni          : ['ae2omnicells'],
-        storage       : ['appbot', 'botania', 'curios', 'patchouli', 'appflux', 'glodium',
-                         'appmek', 'mekanism', 'mekanismgenerators', 'megacells', 'cloth_config', 'ae2omnicells'],
-        storageMinimal: ['megacells', 'cloth_config'],
-        combined      : ['expatternprovider', 'glodium', 'advanced_ae', 'geckolib',
-                         'extendedae_plus', 'ae2lt', 'thunderbolt']
+        base     : [],
+        extended : ['extended-ae', 'glodium'],
+        storage  : ['mega', 'cloth_config', 'applied-botanics', 'botania', 'patchouli', 'trinkets', 'cardinal-components'],
+        terminals: ['ae2wtlib', 'cloth_config', 'merequester', 'jei', 'jade'],
 ]
-runtimeProfiles.storageAll = runtimeProfiles.storage + [
-        'bigger_ae2', 'appliedpneumatics', 'pneumaticcraft', 'arseng', 'ars_nouveau', 'geckolib',
-        'ae2lt', 'thunderbolt'
-]
-// Applied Botanics 1.5.2 links a client renderer in its dedicated-server constructor.
-// Keep full client coverage; the key-reuse server harness exercises the allocating channels separately.
-runtimeProfiles.keyReuse = runtimeProfiles.storageAll - ['appbot', 'botania']
-def dataRequested = gradle.startParameter.taskNames.any { it == 'runData' || it == ':runData' }
-def portingProfile = providers.gradleProperty('portingProfile').getOrElse(dataRequested ? 'datagen' : 'base')
-def jeiVersion = providers.gradleProperty('jeiVersion').getOrElse('15.48.0.177')
+runtimeProfiles.combined = runtimeProfiles.values().flatten().unique()
+def portingProfile = providers.gradleProperty('portingProfile').getOrElse('base')
 if (!runtimeProfiles.containsKey(portingProfile)) {
     throw new GradleException("Unknown portingProfile '${portingProfile}'; choose ${runtimeProfiles.keySet()}")
 }
-def dependencyLock = new groovy.json.JsonSlurper().parse(file('porting/dependencies.lock.json'))
-def releaseJars = dependencyLock.artifacts.collectEntries { artifact ->
-    def artifactFile = file("libs/pinned/${artifact.filename}")
-    if (!artifactFile.isFile()) {
-        throw new GradleException("Missing pinned release ${artifact.filename}; download it from porting/dependencies.lock.json into libs/pinned/ before building.")
-    }
-    def actualHash = java.security.MessageDigest.getInstance('SHA-256')
-            .digest(artifactFile.bytes).encodeHex().toString()
-    if (actualHash != artifact.sha256) {
-        throw new GradleException("Pinned release checksum mismatch: ${artifact.mod_id}")
-    }
-    [(artifact.mod_id): artifactFile]
-}
-def releaseVersions = [ae2               : ae2_version, guideme: guideme_version, ldlib: ldlib_version,
-                       advanced_ae       : '1.3.6-1.20.1', expatternprovider: '1.20-1.4.21-forge',
-                       extendedae_plus   : '1.6.3', ae2lt: '2.2.0-alpha', thunderbolt: '2.1.0-alpha',
-                       glodium           : '1.20-1.5-forge', geckolib: '4.8.4', ae2omnicells: '1.1.6-1.20.1-forge',
-                       appbot            : '1.5.2-forge', appflux: '1.20-1.3.7-forge', appmek: '1.4.3',
-                       megacells         : '2.4.6-1.20.1', botania: '1.20.1-455-FORGE', mekanism: '10.4.16.80',
-                       mekanismgenerators: '10.4.16.80',
-                       cloth_config      : '11.1.136-forge', curios: '5.14.1+1.20.1', patchouli: '1.20.1-85-FORGE',
-                       bigger_ae2        : '20.2.1', appliedpneumatics: '1.0.8', pneumaticcraft: '6.0.23',
-                       arseng            : '1.2.0', ars_nouveau: '4.12.7']
-def localAe2lt = providers.gradleProperty('ae2ltCompileJar')
-def pinned = { String mod ->
-    if (mod == 'ae2lt' && localAe2lt.isPresent()) {
-        return "porting.local:ae2lt:${releaseVersions.ae2lt}"
-    }
-    "porting.pinned:${releaseJars[mod].name.take(releaseJars[mod].name.length() - 4)}:${releaseVersions[mod]}"
-}
+
+// Every optional integration that has a Minecraft 1.20.1 Fabric release.
+def optionalMods = [
+        'extended-ae'     : "maven.modrinth:extended-ae:${extendedae_version}",
+        'glodium'         : "maven.modrinth:glodium:${glodium_version}",
+        'mega'            : "maven.modrinth:mega:${megacells_version}",
+        'applied-botanics': "maven.modrinth:applied-botanics:${appbot_version}",
+        'botania'         : "maven.modrinth:botania:${botania_version}",
+        'ae2wtlib'        : "maven.modrinth:applied-energistics-2-wireless-terminals:${ae2wtlib_version}",
+        'merequester'     : "maven.modrinth:merequester:${merequester_version}",
+        'ae2ct'           : "maven.modrinth:ae2-crafting-time:${ae2ct_version}",
+        'cloth_config'    : "me.shedaniel.cloth:cloth-config-fabric:${cloth_config_version}",
+]
+
+// Needed only to start the optional mods in development.
+def runtimeMods = optionalMods + [
+        'patchouli': "maven.modrinth:patchouli:${patchouli_version}",
+        'trinkets' : "maven.modrinth:trinkets:${trinkets_version}",
+        'cardinal-components': "maven.modrinth:cardinal-components-api:${cardinal_components_version}",
+        'jei'      : "mezz.jei:jei-1.20.1-fabric:${jei_version}",
+        'jade'     : "maven.modrinth:jade:${jade_version}",
+]
+
 repositories {
     exclusiveContent {
         forRepository {
             maven {
-                url = uri('https://server.cjsah.net:1002/maven/releases')
+                url = 'https://server.cjsah.net:1002/maven/releases'
                 mavenContent { releasesOnly() }
             }
         }
         filter { includeModule('com.y271727uy', 'computatio') }
     }
-    if (localAe2lt.isPresent()) {
-        ivy {
-            def jar = file(localAe2lt.get())
-            url = jar.parentFile.toURI()
-            patternLayout { artifact jar.name }
-            metadataSources { artifact() }
-            content { includeGroup 'porting.local' }
-        }
-    }
     exclusiveContent {
-        forRepository {
-            ivy {
-                name = 'VerifiedReleaseJars'
-                url = uri('libs/pinned')
-                patternLayout { artifact '[artifact].[ext]' }
-                metadataSources { artifact() }
-            }
-        }
-        filter { includeGroup 'porting.pinned' }
-    }
-    mavenCentral()
-    maven {
-        url = 'https://api.modrinth.com/maven'
-        content { includeModule 'maven.modrinth', 'jade' }
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
     }
     maven {
         url = 'https://modmaven.dev'
@@ -121,13 +66,26 @@ repositories {
         url = 'https://maven.firstdarkdev.xyz/snapshots'
         content { includeGroup 'com.lowdragmc.ldlib' }
     }
+    // Registrate (Fabric port) and Porting Lib
     maven {
-        url = 'https://maven.tterrag.com/'
-        content { includeGroup 'com.tterrag.registrate' }
+        url = 'https://mvn.devos.one/snapshots'
+        content {
+            includeGroup 'com.tterrag.registrate_fabric'
+            includeGroupAndSubgroups 'io.github.fabricators_of_create'
+        }
     }
     maven {
-        url = 'https://maven.minecraftforge.net/'
-        content { includeGroup 'org.spongepowered' }
+        url = 'https://mvn.devos.one/releases'
+        content { includeGroupAndSubgroups 'io.github.fabricators_of_create' }
+    }
+    // Transitive dependency of Porting Lib
+    maven {
+        url = 'https://maven.jamieswhiteshirt.com/libs-release'
+        content { includeGroup 'com.jamieswhiteshirt' }
+    }
+    maven {
+        url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven'
+        content { includeGroup 'fuzs.forgeconfigapiport' }
     }
     maven {
         url = 'https://maven.blamejared.com/'
@@ -135,121 +93,112 @@ repositories {
     }
     maven {
         url = 'https://maven.terraformersmc.com/'
-        content { includeGroup 'dev.emi' }
+        content {
+            includeGroup 'dev.emi'
+            includeGroup 'com.terraformersmc'
+        }
+    }
+    maven {
+        url = 'https://maven.shedaniel.me/'
+        content { includeGroup 'me.shedaniel.cloth' }
     }
     maven {
         url = 'https://maven.architectury.dev/'
-        name = 'Architectury'
+        content { includeGroup 'dev.architectury' }
     }
     maven {
         url = 'https://maven.latvian.dev/releases'
-        name = 'Latvian Mods (KubeJS, Rhino)'
+        content { includeGroup 'dev.latvian.mods' }
     }
+    mavenCentral()
 }
+
+// The published jars of the profile's mods. Loader remaps them from the mods folder, including the
+// libraries nested in them, which Loom drops from remapped dependencies.
+configurations { devMods }
 
 dependencies {
-    implementation('com.y271727uy:computatio:0.1.5') { transitive = false }
-    jarJar('com.y271727uy:computatio:0.1.5') {
-        version { strictly '[0.1.5]' }
-        transitive = false
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    // MixinExtras ships inside Fabric Loader.
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    include(implementation("com.y271727uy:computatio:${computatio_version}") { transitive = false })
+
+    // Required mods
+    modImplementation("appeng:appliedenergistics2-fabric:${ae2_version}") { transitive = false }
+    modRuntimeOnly 'teamreborn:energy:3.0.0'
+    modCompileOnly 'teamreborn:energy:3.0.0'
+    modImplementation("com.lowdragmc.ldlib:ldlib-fabric-1.20.1:${ldlib_version}") { transitive = false }
+
+    // Bundled libraries
+    include(modApi("com.tterrag.registrate_fabric:Registrate:${registrate_version}"))
+    ['base', 'transfer', 'fluids', 'client_events'].each {
+        include(modImplementation("io.github.fabricators_of_create.Porting-Lib:${it}:${porting_lib_version}"))
     }
-    ['ae2', 'guideme', 'ldlib'].each { modImplementation pinned(it) }
-    ['advanced_ae', 'expatternprovider', 'extendedae_plus', 'ae2lt', 'thunderbolt',
-     'glodium', 'geckolib', 'ae2omnicells', 'appbot', 'appflux', 'appmek', 'megacells',
-     'mekanism', 'botania', 'cloth_config', 'bigger_ae2'].each { modCompileOnly pinned(it) }
-    modCompileOnly 'porting.pinned:AE2AddonLib20-embedded:1.0.4-1.20.1'
-    runtimeProfiles[portingProfile].each { modRuntimeOnly pinned(it) }
-    // Only data generation needs the Mekanism recipe builders at runtime.
-    if (dataRequested) modRuntimeOnly pinned('mekanism')
-    modApi "com.tterrag.registrate:Registrate:${registrate_version}"
-    jarJar "com.tterrag.registrate:Registrate:${registrate_version}"
-    implementation "io.github.llamalad7:mixinextras-forge:${mixinextras_version}"
-    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
-    jarJar "io.github.llamalad7:mixinextras-forge:${mixinextras_version}"
+    // Keeps the net.minecraftforge.common.ForgeConfigSpec API, so config files stay compatible.
+    include(modImplementation("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}"))
+
+    // Optional integrations
+    optionalMods.each { name, notation -> modCompileOnly(notation) { transitive = false } }
+    runtimeProfiles[portingProfile].each { devMods(runtimeMods[it]) { transitive = false } }
+    modCompileOnly "mezz.jei:jei-1.20.1-fabric-api:${jei_version}"
+    modCompileOnly "mezz.jei:jei-1.20.1-common-api:${jei_version}"
+    // EMI's favorites list is an internal client API; keep the full jar compile-only and optional.
+    modCompileOnly("dev.emi:emi-fabric:${emi_version}") { transitive = false }
+    modCompileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
+    modCompileOnly "maven.modrinth:jade:${jade_version}"
+    modCompileOnly("dev.architectury:architectury-fabric:${architectury_version}") { transitive = false }
+    modCompileOnly("dev.latvian.mods:rhino-fabric:${rhino_version}") { transitive = false }
+    modCompileOnly("dev.latvian.mods:kubejs-fabric:${kubejs_version}") { transitive = false }
+
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     compileOnly 'org.projectlombok:lombok:1.18.36'
     annotationProcessor 'org.projectlombok:lombok:1.18.36'
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-    modCompileOnly "mezz.jei:jei-1.20.1-forge-api:${jeiVersion}"
-    modCompileOnly "mezz.jei:jei-1.20.1-common-api:${jeiVersion}"
-    // EMI's favorites list is an internal client API; keep the full jar compile-only and optional.
-    modCompileOnly 'dev.emi:emi-forge:1.1.24+1.20.1'
-    modCompileOnly 'maven.modrinth:jade:11.13.3+forge'
-    // KubeJS
-    modImplementation "dev.architectury:architectury-forge:9.2.14"
-    modImplementation "dev.latvian.mods:rhino-forge:2001.2.3-build.10"
-    add(dataRequested ? 'modCompileOnly' : 'modImplementation', 'dev.latvian.mods:kubejs-forge:2001.6.5-build.26')
 }
 
-legacyForge {
-    version = "${minecraft_version}-${forge_version}"
-    validateAccessTransformers = true
+loom {
+    accessWidenerPath = file('src/main/resources/neoecoae.accesswidener')
+    // Mixins are remapped in the jar by tiny-remapper, without refmaps.
+    mixin { useLegacyMixinAp = false }
+    mods {
+        neoecoae { sourceSet sourceSets.main }
+    }
     runs {
         client {
             client()
-            systemProperty 'neoecoae.devGenerator', 'true'
+            property 'neoecoae.devGenerator', 'true'
             if (project.hasProperty('quickPlay')) {
-                programArguments.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
+                programArgs '--quickPlaySingleplayer', project.property('quickPlay').toString()
             }
         }
-        server {
-            server()
-            programArgument '--nogui'
-            if (storagePerformanceAcceptance) {
-                systemProperty 'neoecoae.storagePerformanceAcceptance', 'true'
-                systemProperty 'neoecoae.storagePerformance', 'true'
-            }
-            if (providers.gradleProperty('storageAcceptanceWorld').isPresent()) {
-                programArguments.addAll '--world', providers.gradleProperty('storageAcceptanceWorld').get(), '--port', '25596'
-            }
-        }
-        data {
-            data()
-            programArguments.addAll '--mod', mod_id, '--all',
-                    '--output', file('src/generated/resources').absolutePath,
-                    '--existing', file('src/main/resources').absolutePath
+        server { server() }
+        datagen {
+            inherit client
+            property 'neoecoae.devGenerator', 'false'
+            vmArg '-Dfabric-api.datagen'
+            vmArg "-Dfabric-api.datagen.output-dir=${file('src/generated/resources')}"
+            vmArg "-Dfabric-api.datagen.modid=${mod_id}"
+            vmArg "-Dporting_lib.datagen.existing_resources=${file('src/main/resources')}"
         }
         configureEach {
-            if (keyReuseAcceptance) {
-                systemProperty 'neoecoae.keyReuseAcceptance', 'true'
-                systemProperty 'mixin.debug.export', 'true'
-            }
-            gameDirectory = project.file(providers.gradleProperty('multiblockAlignmentSmoke').isPresent()
-                    ? "run/multiblock-alignment/${portingProfile}/${name}" : "run/${portingProfile}/${name}")
-            logLevel = org.slf4j.event.Level.INFO
-            systemProperty 'neoecoae.bootstrapSmoke', providers.gradleProperty('bootstrapSmoke').getOrElse('false')
-            systemProperty 'neoecoae.clientSmoke', providers.gradleProperty('clientSmoke').getOrElse('false')
-            systemProperty 'neoecoae.clientSmokeMenus', providers.gradleProperty('clientSmokeMenus').getOrElse('false')
-            systemProperty 'neoecoae.clientSmokeInventories', providers.gradleProperty('clientSmokeInventories').getOrElse('false')
-            systemProperty 'neoecoae.upstreamSyncSmoke', providers.gradleProperty('upstreamSyncSmoke').getOrElse('false')
-            systemProperty 'neoecoae.workstationModelSmoke', providers.gradleProperty('workstationModelSmoke').getOrElse('')
-            systemProperty 'neoecoae.multiblockAlignmentSmoke', providers.gradleProperty('multiblockAlignmentSmoke').getOrElse('')
-            systemProperty 'neoecoae.clientSmokeEnergy', providers.gradleProperty('clientSmokeEnergy').getOrElse('false')
-            systemProperty 'neoecoae.storageSavedDataSmoke', providers.gradleProperty('storageSavedDataSmoke').getOrElse('')
-            systemProperty 'neoecoae.legacy2042Smoke', providers.gradleProperty('legacy2042Smoke').getOrElse('')
-            systemProperty 'neoecoae.optionalStorageSmoke', providers.gradleProperty('optionalStorageSmoke').getOrElse('')
-        }
-    }
-    mods {
-        neoecoae {
-            sourceSet sourceSets.main
-            if (acceptanceEnabled) sourceSet sourceSets.acceptance
+            runDir "run/fabric/${portingProfile}/${name}"
+            ideConfigGenerated true
         }
     }
 }
 
 sourceSets.main.resources.srcDir 'src/generated/resources'
-def ecoMixinConfigs = ['neoecoae.mixins.json', 'neoecoae.key_reuse.mixins.json', 'neoecoae.compat.advanced_ae.mixins.json',
-                       'neoecoae.compat.appmek.mixins.json',
-                       'neoecoae.compat.gregtech.mixins.json',
-                       'neoecoae.compat.ae2omnicells.mixins.json',
-                       'neoecoae.compat.merequester.mixins.json',
-                       'neoecoae.compat.ae2wtlib.mixins.json',
-                       'neoecoae.compat.extendedae.mixins.json',
-                       'neoecoae.terminal_big_amount.mixins.json']
-mixin {
-    add sourceSets.main, 'neoecoae.refmap.json'
-    ecoMixinConfigs.each { config it }
+
+['client', 'server'].each { side ->
+    def syncMods = tasks.register("sync${side.capitalize()}Mods", Sync) {
+        from configurations.devMods
+        into "run/fabric/${portingProfile}/${side}/mods"
+    }
+    tasks.named("run${side.capitalize()}") { dependsOn syncMods }
 }
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 17
@@ -263,14 +212,14 @@ tasks.withType(JavaCompile).configureEach {
 tasks.withType(Test).configureEach { enabled = false }
 
 tasks.named('processResources', ProcessResources) {
-    def properties = [mod_id     : mod_id, mod_name: mod_name, mod_version: mod_version,
-                      mod_authors: mod_authors, mod_license: mod_license]
+    def properties = [mod_id        : mod_id, mod_name: mod_name, mod_version: mod_version,
+                      mod_license   : mod_license, minecraft_version: minecraft_version,
+                      loader_version: fabric_loader_version, fabric_api_version: fabric_api_version]
     inputs.properties properties
-    filesMatching('META-INF/mods.toml') { expand properties }
+    filesMatching('fabric.mod.json') { expand properties }
+    exclude '.cache/**'
 }
 
 tasks.named('jar', Jar) {
-    manifest.attributes('Implementation-Title': mod_name,
-            'Implementation-Version': mod_version,
-            'MixinConfigs': ecoMixinConfigs.join(','))
+    manifest.attributes('Implementation-Title': mod_name, 'Implementation-Version': mod_version)
 }

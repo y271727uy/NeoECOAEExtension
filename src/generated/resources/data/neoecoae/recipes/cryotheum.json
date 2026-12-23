@@ -6,25 +6,25 @@
       "item": "minecraft:ice"
     },
     {
-      "tag": "forge:dusts/certus_quartz"
+      "tag": "c:certus_quartz_dusts"
     },
     {
-      "tag": "forge:dusts/sky_stone"
+      "tag": "c:sky_stone_dusts"
     },
     {
       "item": "minecraft:snowball"
     },
     {
-      "tag": "forge:dusts/energized_crystal"
+      "tag": "c:energized_crystal_dusts"
     },
     {
-      "tag": "forge:dusts/energized_crystal"
+      "tag": "c:energized_crystal_dusts"
     },
     {
-      "tag": "forge:dusts/energized_crystal"
+      "tag": "c:energized_crystal_dusts"
     },
     {
-      "tag": "forge:dusts/energized_crystal"
+      "tag": "c:energized_crystal_dusts"
     }
   ],
   "result": {

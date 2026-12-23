@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "tag": "forge:gems/energized_fluix_crystal"
+            "tag": "c:energized_fluix_crystal"
           }
         ]
       },

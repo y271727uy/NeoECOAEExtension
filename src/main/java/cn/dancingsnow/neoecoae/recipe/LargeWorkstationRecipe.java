@@ -150,7 +150,7 @@ public record LargeWorkstationRecipe(ResourceLocation id, IntegratedWorkingStati
         long[] fluidNeeded = requiredFluids.stream().mapToLong(r -> Math.multiplyExact((long) r.amount(), multiplier)).toArray();
         boolean[][] fluidAccepts = new boolean[fluids.size()][requiredFluids.size()];
         for (int i = 0; i < fluids.size(); i++) {
-            var stack = ((AEFluidKey) fluids.get(i).what()).toStack(1);
+            var stack = cn.dancingsnow.neoecoae.platform.nbt.NEStacks.fluid((AEFluidKey) fluids.get(i).what(), 1);
             for (int j = 0; j < requiredFluids.size(); j++) {
                 fluidAccepts[i][j] = requiredFluids.get(j).ingredient().test(stack);
             }
@@ -188,7 +188,7 @@ public record LargeWorkstationRecipe(ResourceLocation id, IntegratedWorkingStati
             boolean stable = true;
             for (var input : recipe.display.inputItems()) {
                 var ingredient = input.ingredient();
-                if (!(ingredient.isSimple() && ingredient.getItems().length > 0)) stable = false;
+                if (!(!ingredient.requiresTesting() && ingredient.getItems().length > 0)) stable = false;
             }
             for (var input : fluidInputs) {
                 var ingredient = input.ingredient();

@@ -215,7 +215,7 @@ The server config `largeWorkstationThermalDifficulty` sets the difficulty of the
 | Overheat shutdown | 373.15 K (100 °C)                    | **398.15 K (125 °C)**                                                            |
 | Active cooling | Fixed rate: water / sodium / cryotheum 0.1 / 0.3 / 0.6 K per second | Varies with temperature: cooling per second = fixed rate × (temperature − 273.15) / 85, the same as EASY at 358.15 K, and faster the hotter it gets             |
 | Overheat penalty | None                                   | Above **358.15 K (85 °C)** it enters the overheat zone                                                    |
-| Smart cooling | Fixed 100000 AE/t, at least 300 mB/t          | Billed by the heat actually removed, see below                                                                  |
+| Smart cooling | Fixed 100000 AE/t, at least 0.3 B/t          | Billed by the heat actually removed, see below                                                                  |
 | Processing heat | Any processing produces full-load heat, regardless of count                    | **Scales linearly with count**: load = crafts this tick ÷ 291,271, up to 100%; a full 9-tier batch of 262,144 heats at 90%, while 256 barely heats |
 
 **The overheat zone.** As the temperature climbs from 358.15 K toward 398.15 K, three penalties grow steadily:
@@ -226,7 +226,7 @@ The server config `largeWorkstationThermalDifficulty` sets the difficulty of the
 
 Processing heat inside the overheat zone also fluctuates with temperature, which affects only the temperature change and never the power bill. Combined with cooling that gets faster the hotter it is, manual temperature control settles at different equilibrium points: with the same load and coolant, starting from different temperatures can settle in completely different places, and occasionally crossing a certain temperature pushes the machine to a higher equilibrium or even to a shutdown. The controller temperature card shows the current power multiplier, speed and parallel ratio.
 
-**MEDIUM smart cooling.** Holding or heating consumes no coolant; when cooling is needed, the coolant used is `300 × heat to remove ÷ cooling per 100 mB at the current temperature`, and the closer the target is to 273.15 K and the higher the load, the more is used; the running power cost is `100000 AE × (coolant used ÷ 300)²`. Module heating is billed at the manual preheat price. When the target is set inside the overheat zone, recipes are still penalised by the overheat zone rules.
+**MEDIUM smart cooling.** Holding or heating consumes no coolant; when cooling is needed, the coolant used is `300 × heat to remove ÷ cooling per 0.1 B at the current temperature`, and the closer the target is to 273.15 K and the higher the load, the more is used; the running power cost is `100000 AE × (coolant used ÷ 300)²`. Module heating is billed at the manual preheat price. When the target is set inside the overheat zone, recipes are still penalised by the overheat zone rules.
 
 ## Disabling the Temperature Mechanic: Coolant Mode
 
@@ -239,7 +239,7 @@ After setting `largeWorkstationThermalDifficulty` to `NONE` and re-entering the 
 | Sodium                  |  65,536 |
 | Cryotheum Solution               | 262,144 |
 
-**Overclocking** and **active cooling** must both be enabled. An overclocked batch consumes 100 mB of coolant for each processing tick it actually advances (300 mB for the smart cooling controller), and nothing is consumed while idle, unpowered or paused. It pauses when coolant runs short, the tier is below the batch requirement, or byproducts are blocked, keeping materials and progress. A higher-tier coolant can sustain lower-tier batches.
+**Overclocking** and **active cooling** must both be enabled. An overclocked batch consumes 0.1 B of coolant for each processing tick it actually advances (0.3 B for the smart cooling controller), and nothing is consumed while idle, unpowered or paused. It pauses when coolant runs short, the tier is below the batch requirement, or byproducts are blocked, keeping materials and progress. A higher-tier coolant can sustain lower-tier batches.
 
 Switching modes does not discard existing batches. The temperature and overheat state saved while the mechanic was off are retained, and checks resume when it is turned back on; machines that are already overheated still need to complete the cryotheum recovery.
 

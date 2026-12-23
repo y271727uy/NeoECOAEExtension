@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "A": {
-      "tag": "forge:ingots/black_tungsten_alloy"
+      "tag": "c:black_tungsten_alloy_ingots"
     },
     "B": {
       "item": "ae2:quartz_vibrant_glass"

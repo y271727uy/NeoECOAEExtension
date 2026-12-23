@@ -8,8 +8,6 @@ import cn.dancingsnow.neoecoae.grid.crafting.display.processing.ECOProcessingPro
 import cn.dancingsnow.neoecoae.grid.crafting.display.format.DisplayNumbers;
 
 import appeng.api.config.Actionable;
-import cn.dancingsnow.neoecoae.integration.ae2lt.WorkstationLightningInputs;
-import cn.dancingsnow.neoecoae.integration.appflux.WorkstationFluxEnergy;
 import cn.dancingsnow.neoecoae.recipe.WorkstationEnergy;
 import appeng.api.config.PowerMultiplier;
 import appeng.api.config.PowerUnits;
@@ -29,6 +27,8 @@ import appeng.api.util.AECableType;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
+import appeng.api.stacks.AEKeyType;
+import appeng.api.stacks.AmountFormat;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.MEStorage;
@@ -86,11 +86,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.energy.IEnergyStorage;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
+import cn.dancingsnow.neoecoae.platform.nbt.NEStacks;
+import cn.dancingsnow.neoecoae.platform.ui.TankFluidTransfer;
+import cn.dancingsnow.neoecoae.util.NEFluidTank;
+import appeng.api.inventories.InternalInventory;
+import team.reborn.energy.api.EnergyStorage;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -103,7 +104,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
     private static final int MAX_PROCESSING_STEPS = 200;
     /** Maximum simultaneous encoded pattern executions; does not accelerate recipe time. */
     public static final int PARALLELISM = 256;
-    private static final int COOLANT_PER_PROCESSING_TICK = LargeWorkstationThermal.COOLANT_PER_TICK;
+    private static final long COOLANT_PER_PROCESSING_TICK = LargeWorkstationThermal.COOLANT_PER_TICK;
     public static final int SMART_COOLING_COOLANT_MULTIPLIER = 3;
     public static final int SMART_COOLING_AE_PER_TICK = 100_000;
     private static final int MAX_PENDING_BATCHES = 512;
@@ -157,7 +158,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
     private double pendingPowerRefund;
     private boolean smartCoolingPowerPaid;
     private long smartCoolingPowerPaidTick;
-    private int smartCoolingCoolantDemand;
+    private long smartCoolingCoolantDemand;
     private LargeWorkstationEnergyUsage uiEnergyUsage = new LargeWorkstationEnergyUsage();
     private final LargeWorkstationEnergyUsage uiFluxUsage = new LargeWorkstationEnergyUsage();
     /** FE already withdrawn from ME but not yet committed; retained if AE/coolant payment fails. */
@@ -192,15 +193,10 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
     }
 
     @Override
-    public @Nullable IEnergyStorage getEnergyStorage(@Nullable Direction side) {
+    public @Nullable EnergyStorage getEnergyStorage(@Nullable Direction side) {
         return formed ? null : super.getEnergyStorage(side);
     }
 
-    @Override
-    public <T>net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> capability,Direction side){
-        if(formed&&capability==net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY)return net.minecraftforge.common.util.LazyOptional.empty();
-        return super.getCapability(capability,side);
-    }
 
     @Override
     protected double getFunnelPowerDemand(double maxRequired) {
@@ -298,7 +294,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
             if (getMainNode().isReady()) {
                 onGridConnectableSidesChanged();
             }
-            cn.dancingsnow.neoecoae.platform.ForgeBlockCapabilities.refresh(this);
+
             markForUpdate();
         }
     }
@@ -316,10 +312,10 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         updateState(false);
     }
 
-    private void transferStoredFluid(FluidTank source, FluidTank destination) {
+    private void transferStoredFluid(NEFluidTank source, NEFluidTank destination) {
         if (source == destination || source.getFluid().isEmpty()) return;
-        int inserted = destination.fill(source.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
-        if (inserted > 0) source.drain(inserted, IFluidHandler.FluidAction.EXECUTE);
+        long inserted = destination.fill(source.getFluid(), false);
+        if (inserted > 0) source.drain(inserted, false);
     }
 
     @Override
@@ -396,13 +392,13 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
     }
 
     @Override
-    protected FluidTank getInputTank() {
+    protected NEFluidTank getInputTank() {
         if (hasSmartCoolingModule()) return cluster.getSmartCoolingController().tank;
         return cluster == null || cluster.getInputHatch() == null ? super.getInputTank() : cluster.getInputHatch().tank;
     }
 
     @Override
-    protected FluidTank getOutputTank() {
+    protected NEFluidTank getOutputTank() {
         return cluster == null || cluster.getOutputHatch() == null ? super.getOutputTank() : cluster.getOutputHatch().tank;
     }
 
@@ -498,9 +494,10 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         return cluster != null && cluster.getSmartCoolingController() != null;
     }
 
-    public int getCoolantPerTick() {
+    /** Droplets. */
+    public long getCoolantPerTick() {
         if (!hasSmartCoolingModule()) return COOLANT_PER_PROCESSING_TICK;
-        int minimum = COOLANT_PER_PROCESSING_TICK * SMART_COOLING_COOLANT_MULTIPLIER;
+        long minimum = COOLANT_PER_PROCESSING_TICK * SMART_COOLING_COOLANT_MULTIPLIER;
         if (newtonSmartCooling()) return smartCoolingCoolantDemand;
         return isTemperatureEnabled() ? Math.max(minimum, smartCoolingCoolantDemand) : minimum;
     }
@@ -627,13 +624,17 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
             : cn.dancingsnow.neoecoae.api.workstation.ECOWorkstationModules.customFromCard(moduleInventory.getStackInSlot(0));
     }
 
+    /** Read by the block model while a chunk section is compiled. */
+    @Override
+    public Object getRenderData() { return getModuleAppearanceId(); }
+
     public net.minecraft.resources.ResourceLocation getModuleAppearanceId() {
         var custom = getInstalledModuleDescription();
         return custom != null ? custom.id()
             : cn.dancingsnow.neoecoae.NeoECOAE.id(getInstalledModule().getSerializedName());
     }
 
-    public IItemHandlerModifiable getModuleInventory() { return moduleInventory; }
+    public InternalInventory getModuleInventory() { return moduleInventory; }
 
     private void moduleChanged() {
         if (level == null || level.isClientSide) return;
@@ -800,17 +801,6 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         setPauseReason(PauseReason.INPUT_RETURN_BLOCKED, OutputBlockedReason.INPUT_RETURN);
     }
 
-    public IFluidHandler getFluidCombined() {
-        return new IFluidHandler() {
-            public int getTanks() { return 2; }
-            public FluidStack getFluidInTank(int tank) { return tank == 0 ? getInputTank().getFluid() : getOutputTank().getFluid(); }
-            public int getTankCapacity(int tank) { return tank == 0 ? getInputTank().getCapacity() : getOutputTank().getCapacity(); }
-            public boolean isFluidValid(int tank, FluidStack stack) { return tank == 0 ? getInputTank().isFluidValid(stack) : getOutputTank().isFluidValid(stack); }
-            public int fill(FluidStack stack, FluidAction action) { return getInputTank().fill(stack, action); }
-            public FluidStack drain(FluidStack stack, FluidAction action) { return getOutputTank().drain(stack, action); }
-            public FluidStack drain(int amount, FluidAction action) { return getOutputTank().drain(amount, action); }
-        };
-    }
 
     public void onChangeTankFromHatch() {
         super.onChangeTank();
@@ -901,7 +891,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
             : getCoolantBatchProfile(coolantRecipe);
         snapshot.putInt("currentTier", tierProfile.coolingTier());
         snapshot.putInt("coolantTier", coolingTierForRecipe(coolantRecipe));
-        snapshot.putInt("coolantPerTick", getCoolantPerTick());
+        snapshot.putLong("coolantPerTick", getCoolantPerTick());
         snapshot.putInt("coolantMaxOverclock", coolantRecipe == null ? 0 : coolantRecipe.maxOverclock());
         snapshot.putDouble("temperature", thermal ? temperature : LargeWorkstationThermal.MIN_TEMPERATURE);
         snapshot.putDouble("energyMultiplier", penaltyEnergyMultiplier());
@@ -918,16 +908,13 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         snapshot.putDouble("energyPeak", uiEnergyUsage.peak(level == null ? 0 : level.getGameTime()));
         snapshot.putDouble("feUsage", uiFluxUsage.average(level == null ? 0 : level.getGameTime()));
         snapshot.putLong("feBuffer", processingFeBuffer);
-        snapshot.putBoolean("appliedFlux", WorkstationFluxEnergy.available());
+        snapshot.putBoolean("appliedFlux", false);
         snapshot.putDouble("energyStored", getAECurrentPower());
         snapshot.putDouble("energyCapacity", getAEMaxPower());
         snapshot.putDouble("energyScale", Math.max(1.0, getAEMaxPower()));
         IGrid grid = getMainNode().getGrid();
         if (grid != null) {
             snapshot.putDouble("networkAE", grid.getEnergyService().getStoredPower());
-            if (WorkstationFluxEnergy.available()) {
-                snapshot.putLong("networkFE", WorkstationFluxEnergy.stored(grid.getStorageService()));
-            }
         }
         PendingBatch head = pendingBatches.peekFirst();
         snapshot.putLong("parallelUsed", head == null || head.returningInputs || head.awaitingRecipeOutputs != null ? 0 : head.segmented
@@ -990,7 +977,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
                     // The icon is one stack; the batch's exact long count is synchronized separately.
                     entry.put("item", item.toStack(1).save(new CompoundTag()));
                 } else if (output.what() instanceof AEFluidKey fluid && level != null) {
-                    entry.put("fluid", fluid.toStack(1).writeToNBT(new CompoundTag()));
+                    entry.put("fluid", NEStacks.fluid(fluid, 1).writeToNBT(new CompoundTag()));
                 }
             }
             entries.add(entry);
@@ -1084,7 +1071,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         data.putLong("processingFeBuffer", processingFeBuffer);
         data.putDouble("processingFeCredit", processingFeCredit);
         data.putBoolean("fePreferred", fePreferred);
-        data.put("workstationModule", moduleInventory.serializeNBT());
+        data.put("workstationModule", moduleInventory.getStackInSlot(0).save(new CompoundTag()));
         CompoundTag thermal = new CompoundTag();
         LargeWorkstationThermal.save(thermalState(), thermal);
         data.put("largeWorkstationThermal", thermal);
@@ -1105,7 +1092,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         processingFeCredit = Double.isFinite(restoredCredit) ? cn.dancingsnow.neoecoae.platform.JdkCompat.clamp(restoredCredit, 0, Math.nextDown(1.0)) : 0;
         fePreferred = data.getBoolean("fePreferred");
         uiThermalUsage = new LargeWorkstationThermalUsage();
-        moduleInventory.deserializeNBT(data.getCompound("workstationModule"));
+        moduleInventory.load(ItemStack.of(data.getCompound("workstationModule")));
         var thermal = LargeWorkstationThermal.load(data.getCompound("largeWorkstationThermal"));
         temperature = thermal.temperature();
         overheated = thermal.overheated();
@@ -1154,9 +1141,9 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         IntegratedWorkingStationRecipe task = getTask();
         if (task == null) return Component.translatable("gui.neoecoae.large_integrated_working_station.recipe_empty");
         long itemCount = task.inputItems().stream().mapToLong(it -> it.count()).sum();
-        int fluidAmount = task.inputFluid().ingredient().isEmpty() ? 0 : task.inputFluid().amount();
+        long fluidAmount = task.inputFluid().ingredient().isEmpty() ? 0 : task.inputFluid().amount();
         return Component.translatable("gui.neoecoae.large_integrated_working_station.recipe",
-            itemCount, fluidAmount);
+            itemCount, AEKeyType.fluids().formatAmount(fluidAmount, AmountFormat.FULL));
     }
 
     @Override
@@ -1531,7 +1518,6 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
     /** One payment combines the selected source with its fallback and remembers each debit for rollback. */
     private final class ProcessingEnergySource implements IEnergySource {
         private final IEnergyService network;
-        private final MEStorage storage;
         private final boolean preferFe = fePreferred;
         private final BigDecimal requiredFe;
         private final double requiredAE;
@@ -1543,20 +1529,19 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
 
         private ProcessingEnergySource(double ae, long fe) {
             if (!Double.isFinite(ae) || ae < 0 || fe < 0) throw new IllegalArgumentException("Invalid energy budget");
-            double ratio = PowerUnits.AE.convertTo(PowerUnits.FE, PowerMultiplier.CONFIG.multiply(1));
+            double ratio = PowerUnits.AE.convertTo(PowerUnits.TR, PowerMultiplier.CONFIG.multiply(1));
             if (!Double.isFinite(ratio) || ratio <= 0) throw new IllegalArgumentException("Invalid FE conversion");
             requiredFe = BigDecimal.valueOf(ae).multiply(BigDecimal.valueOf(ratio)).add(BigDecimal.valueOf(fe));
             requiredAE = ae + WorkstationEnergy.aeEquivalent(fe).doubleValue();
             IGrid grid = getMainNode().getGrid();
             network = grid == null ? null : grid.getEnergyService();
-            storage = grid == null || !WorkstationFluxEnergy.available() ? null : grid.getStorageService().getInventory();
         }
 
         @Override
         public double extractAEPower(double amount, Actionable mode, PowerMultiplier multiplier) {
             if (!Double.isFinite(amount) || amount <= 0) return 0;
             // All workstation callers use CONFIG. Keep the source contract valid for other multipliers as well.
-            BigDecimal ratio = BigDecimal.valueOf(PowerUnits.AE.convertTo(PowerUnits.FE, multiplier.multiply(1)));
+            BigDecimal ratio = BigDecimal.valueOf(PowerUnits.AE.convertTo(PowerUnits.TR, multiplier.multiply(1)));
             BigDecimal requested = multiplier == PowerMultiplier.CONFIG && amount == requiredAE
                 ? requiredFe : BigDecimal.valueOf(amount).multiply(ratio);
             BigDecimal remaining = requested;
@@ -1590,15 +1575,9 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
             BigDecimal credit = BigDecimal.valueOf(processingFeCredit);
             long whole = remaining.subtract(credit).max(BigDecimal.ZERO).setScale(0, RoundingMode.CEILING)
                 .min(BigDecimal.valueOf(Long.MAX_VALUE)).longValueExact();
-            long buffered = Math.min(whole, processingFeBuffer);
-            long missing = whole - buffered;
-            long offered = missing == 0 || storage == null ? 0
-                : cn.dancingsnow.neoecoae.platform.JdkCompat.clamp(WorkstationFluxEnergy.extract(storage, missing, mode, IActionSource.ofMachine(ECOLargeIntegratedWorkingStationBlockEntity.this)), 0, missing);
-            long debit = buffered + offered;
+            long debit = Math.min(whole, processingFeBuffer);
             BigDecimal paid = remaining.min(credit.add(BigDecimal.valueOf(debit)));
             if (mode == Actionable.MODULATE && paid.signum() > 0) {
-                // Unused withdrawals remain owned here after a failed coolant/energy transaction.
-                processingFeBuffer += offered;
                 processingFeBuffer -= debit;
                 fluxDebited += debit;
                 processingFeCredit = credit.add(BigDecimal.valueOf(debit)).subtract(paid).doubleValue();
@@ -1619,7 +1598,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         }
 
         private void recordUsage() {
-            if (level != null) uiFluxUsage.record(level.getGameTime(), fluxPaid + PowerUnits.AE.convertTo(PowerUnits.FE, localPaid));
+            if (level != null) uiFluxUsage.record(level.getGameTime(), fluxPaid + PowerUnits.AE.convertTo(PowerUnits.TR, localPaid));
         }
     }
 
@@ -1687,7 +1666,6 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
 
             long completedWork = batch.progress * batch.craftCount + batch.progressRemainder;
             batch.craftCount += taken;
-            batch.lightningSubstituted |= next.lightningSubstituted;
             batch.coolingTier = profile.coolingTier();
             batch.progress = (int) (completedWork / batch.craftCount);
             batch.progressRemainder = completedWork % batch.craftCount;
@@ -1754,9 +1732,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
 
     private static KeyCounter inputPortion(PendingBatch batch, long count) {
         KeyCounter total = addCountersExact(batch.inputTotal, batch.missingExtras);
-        KeyCounter portion = counterPortion(total, count, batch.craftCount);
-        if (batch.lightningSubstituted) LargeWorkstationExtraInputs.priceLightningPortion(total, portion, count, batch.craftCount);
-        return portion;
+        return counterPortion(total, count, batch.craftCount);
     }
 
     private static KeyCounter counterPortion(KeyCounter total, long count, long totalCount) {
@@ -2008,7 +1984,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
     }
 
     @Nullable
-    private CoolingTickPlan prepareCoolingTick(@Nullable CoolingRecipe holder, int coolantPerTick) {
+    private CoolingTickPlan prepareCoolingTick(@Nullable CoolingRecipe holder, long coolantPerTick) {
         if (holder == null) {
             coolingProblemId = PauseReason.COOLANT_MISSING.ordinal();
             return null;
@@ -2031,7 +2007,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         }
         FluidStack byproduct = output.output();
         if (!byproduct.isEmpty()
-            && getOutputTank().fill(byproduct, IFluidHandler.FluidAction.SIMULATE) != byproduct.getAmount()) {
+            && getOutputTank().fill(byproduct, true) != byproduct.getAmount()) {
             coolingProblemId = PauseReason.COOLANT_OUTPUT_BLOCKED.ordinal();
             return null;
         }
@@ -2040,20 +2016,20 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
     }
 
     private boolean consumeCoolingTick(CoolingTickPlan plan) {
-        int coolantPerTick = plan.input.getAmount();
-        FluidStack drained = getInputTank().drain(coolantPerTick, IFluidHandler.FluidAction.EXECUTE);
+        long coolantPerTick = plan.input.getAmount();
+        FluidStack drained = getInputTank().drain(coolantPerTick, false);
         if (drained.getAmount() != coolantPerTick
             || !cn.dancingsnow.neoecoae.platform.nbt.NEStacks.sameFluid(drained, plan.input)) {
-            if (!drained.isEmpty()) getInputTank().fill(drained, IFluidHandler.FluidAction.EXECUTE);
+            if (!drained.isEmpty()) getInputTank().fill(drained, false);
             return false;
         }
 
         FluidStack byproduct = plan.output.output();
         if (!byproduct.isEmpty()) {
-            int filled = getOutputTank().fill(byproduct, IFluidHandler.FluidAction.EXECUTE);
+            long filled = getOutputTank().fill(byproduct, false);
             if (filled != byproduct.getAmount()) {
-                if (filled > 0) getOutputTank().drain(filled, IFluidHandler.FluidAction.EXECUTE);
-                getInputTank().fill(drained, IFluidHandler.FluidAction.EXECUTE);
+                if (filled > 0) getOutputTank().drain(filled, false);
+                getInputTank().fill(drained, false);
                 return false;
             }
         }
@@ -2166,29 +2142,12 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         MEStorage storage = grid.getStorageService().getInventory();
         IActionSource source = IActionSource.ofMachine(this);
         long count = segmented ? Math.min(LargeWorkstationOverclock.BASE_PARALLELISM, batch.craftCount) : batch.craftCount;
-        if (getInstalledModule() == LargeWorkstationModule.LIGHTNING_TECH && batch.recipeId != null) {
-            for (var entry : batch.missingExtras) {
-                var pair = WorkstationLightningInputs.forExtreme(entry.getKey());
-                if (pair == null || entry.getLongValue() <= 0) continue;
-                var adapted = LargeWorkstationRecipes.getById(level, batch.recipeId);
-                if (adapted == null || !adapted.sourceType().getNamespace().equals("ae2lt")) break;
-                boolean mixed = adapted.sourceType().getPath().equals("overload_processing");
-                if (!LargeWorkstationExtraInputs.prepareLightning(pair, mixed, batch.lightningSubstituted,
-                    batch.missingExtras, batch.inputTotal, storage, source, count, batch.craftCount, () -> {
-                        batch.lightningSubstituted = true;
-                        setChanged();
-                    })) return false;
-                break;
-            }
-        }
         if (segmented) {
             boolean complete = true;
-            var repriced = batch.lightningSubstituted ? inputPortion(batch, count) : null;
             for (GenericStack extra : counterEntries(batch.missingExtras)) {
                 long owned = batch.inputTotal.get(extra.what());
-                long target = repriced == null
-                    ? LargeWorkstationExtraInputs.portionAmount(Math.addExact(owned, extra.amount()), count, batch.craftCount)
-                    : repriced.get(extra.what());
+                long target = LargeWorkstationExtraInputs.portionAmount(
+                    Math.addExact(owned, extra.amount()), count, batch.craftCount);
                 long requested = Math.max(0L, target - owned);
                 if (requested == 0) continue;
                 long extracted = storage.extract(extra.what(), requested, Actionable.MODULATE, source);
@@ -2340,8 +2299,8 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
                     amount -= count;
                 }
             } else if (key instanceof AEFluidKey fluidKey) {
-                if (!fluid.isEmpty() || amount > Integer.MAX_VALUE) return null;
-                fluid = fluidKey.toStack((int) amount);
+                if (!fluid.isEmpty()) return null;
+                fluid = NEStacks.fluid(fluidKey, amount);
             } else {
                 return null;
             }
@@ -2479,7 +2438,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         var menuModules = holder.player.level().isClientSide
             ? new LargeWorkstationModuleInventory(() -> {}) : moduleInventory;
         return LargeWorkstationUI.create(new LargeWorkstationUI.Config(
-            getFluidCombined(), this::getUiSnapshot, () -> level.registryAccess(), this::returnTaskInputs,
+            TankFluidTransfer.of(this::getInputTank, this::getOutputTank), this::getUiSnapshot, () -> level.registryAccess(), this::returnTaskInputs,
             this::toggleOverclocked, this::toggleActiveCooling,
             this::togglePreheating, menuModules), holder.player, this::isFePreferred, this::togglePowerPriority);
     }
@@ -2565,7 +2524,7 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         pendingOutputStackCount = 0;
         pendingBatches.clear();
         super.clearContent();
-        moduleInventory.setStackInSlot(0, ItemStack.EMPTY);
+        moduleInventory.setItemDirect(0, ItemStack.EMPTY);
     }
 
     private enum PauseReason {
@@ -2645,7 +2604,6 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
         private long thermalWorkMultiplier = 1;
         /** Temperature fallback uses 256-craft portions until this batch's overclock conditions recover. */
         private boolean segmented;
-        private boolean lightningSubstituted;
 
         private PendingBatch(
             long craftCount,
@@ -2686,7 +2644,6 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
             tag.putInt("progress", progress);
             if (progressRemainder > 0) tag.putLong("progressRemainder", progressRemainder);
             if (segmented) tag.putBoolean("segmented", true);
-            if (lightningSubstituted) tag.putBoolean("lightningSubstituted", true);
             tag.putLong("thermalWorkMultiplier", thermalWorkMultiplier);
             tag.putLong("createdTick", createdTick);
             if (craftingJobId != null) tag.putUUID("craftingJobId", craftingJobId);
@@ -2781,7 +2738,6 @@ public class ECOLargeIntegratedWorkingStationBlockEntity
             batch.progress = progress;
             batch.progressRemainder = progressRemainder;
             batch.segmented = segmented;
-            batch.lightningSubstituted = tag.getBoolean("lightningSubstituted");
             batch.thermalWorkMultiplier = tag.contains("thermalWorkMultiplier", Tag.TAG_LONG)
                 ? Math.max(1, tag.getLong("thermalWorkMultiplier")) : 1;
             return batch;

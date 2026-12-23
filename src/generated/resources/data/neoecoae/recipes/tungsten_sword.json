@@ -3,7 +3,7 @@
   "category": "equipment",
   "key": {
     "A": {
-      "tag": "forge:ingots/tungsten"
+      "tag": "c:tungsten_ingots"
     },
     "B": {
       "item": "minecraft:stick"

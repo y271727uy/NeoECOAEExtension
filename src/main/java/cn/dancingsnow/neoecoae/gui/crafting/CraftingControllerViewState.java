@@ -3,7 +3,7 @@ package cn.dancingsnow.neoecoae.gui.crafting;
 import cn.dancingsnow.neoecoae.grid.crafting.display.CraftingOutputDisplay;
 import java.math.BigInteger;
 import java.util.List;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 
 /** Values received for a single open controller menu; contains no widgets or renderer. */
 final class CraftingControllerViewState {
@@ -18,7 +18,8 @@ final class CraftingControllerViewState {
     int coolantAmount;
     int coolantCapacity;
     int coolantMaxOverclock;
-    int outputCapacity;
+    /** Droplets. */
+    long outputCapacity;
     int activeWorkerCores;
     int workerCores;
     int singleCoreCapacity;

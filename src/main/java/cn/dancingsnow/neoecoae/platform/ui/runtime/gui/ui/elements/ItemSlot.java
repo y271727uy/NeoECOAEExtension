@@ -65,7 +65,7 @@ public class ItemSlot extends UIElement implements IBindable<ItemStack>{
     protected void drawItemStack(GUIContext context,ItemStack stack){context.graphics.renderItem(stack,0,0);context.graphics.renderItemDecorations(net.minecraft.client.Minecraft.getInstance().font,stack,0,0);}
     protected void drawSlotOverlay(GUIContext context){if(slotStyle.overlay!=null&&(!slotStyle.overlayEmptyOnly||getDisplayedStack().isEmpty()))context.drawTexture(slotStyle.overlay,0,0,16,16);}
     public List<Component> getFullTooltipTexts(){return getFullTooltipTexts(true);}
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     public List<Component> getFullTooltipTexts(boolean withItemTooltips){
         var result=new ArrayList<Component>();var stack=getDisplayedStack();if(withItemTooltips&&!stack.isEmpty())result.addAll(stack.getTooltipLines(net.minecraft.client.Minecraft.getInstance().player,net.minecraft.world.item.TooltipFlag.Default.NORMAL));return result;
     }
@@ -84,7 +84,7 @@ public class ItemSlot extends UIElement implements IBindable<ItemStack>{
             @Override public int getMaxStackSize(ItemStack value){return original.getMaxStackSize(value);}
             @Override public boolean isActive(){return original.isActive()&&ItemSlot.this.effectivelyVisible()&&NativeSlot.this.isEnabled();}
             @Override public boolean isHighlightable(){return original.isHighlightable();}
-            @Override public boolean isSameInventory(Slot other){return original.isSameInventory(other);}
+
             @Override public void onTake(net.minecraft.world.entity.player.Player player,ItemStack stack){original.onTake(player,stack);}
             @Override public void onQuickCraft(ItemStack value,ItemStack old){original.onQuickCraft(value,old);}
         });}

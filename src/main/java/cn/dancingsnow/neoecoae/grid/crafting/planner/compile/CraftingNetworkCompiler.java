@@ -15,7 +15,6 @@ import cn.dancingsnow.neoecoae.grid.crafting.planner.compile.semantic.SpecialPat
 import cn.dancingsnow.neoecoae.grid.crafting.planner.compile.semantic.SpecialPatternAnalyzer;
 import cn.dancingsnow.neoecoae.grid.crafting.amount.PlannerAmount;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.fastpath.classify.ECORecipeClassifier;
-import cn.dancingsnow.neoecoae.integration.thunderbolt.ThunderboltApi;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -305,9 +304,7 @@ public final class CraftingNetworkCompiler {
 
     private static void addEcoPatterns(ICraftingService service, AEKey key, Set<IPatternDetails> result) {
         for (var pattern : service.getCraftingFor(key)) {
-            if (!ThunderboltApi.isTianshuLoop(pattern)) {
-                result.add(pattern);
-            }
+            result.add(pattern);
         }
     }
 

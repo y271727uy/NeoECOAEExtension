@@ -33,12 +33,15 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.util.GsonHelper;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.crafting.CraftingHelper;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.PackType;
+import cn.dancingsnow.neoecoae.NeoECOAE;
+import cn.dancingsnow.neoecoae.platform.recipe.RecipeJson;
+import com.google.gson.JsonObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -64,19 +67,23 @@ public final class ECOCompressionService {
     }
     public static boolean sameChain(AEItemKey first, AEItemKey second) { return first.equals(second) || units(first).contains(second); }
     public static void init() {
-        MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) -> reload(event.getServer()));
-        MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> install(List.of()));
-        MinecraftForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new Rules()));
-        MinecraftForge.EVENT_BUS.addListener((OnDatapackSyncEvent event) -> {
-            if (event.getPlayer() == null) reload(event.getPlayerList().getServer());
-            List<BulkUnits> chains = snapshot.chains();
-            int step = ECOCompressionSyncS2CPacket.CHAINS_PER_PACKET;
-            for (int offset = 0; offset < Math.max(1, chains.size()); offset += step) {
-                var packet = new ECOCompressionSyncS2CPacket(chains.size(), offset, chains.subList(offset, Math.min(offset + step, chains.size())));
-                if (event.getPlayer() == null) ECONetwork.sendToAllPlayers(packet);
-                else ECONetwork.sendToPlayer(event.getPlayer(), packet);
-            }
+        ServerLifecycleEvents.SERVER_STARTED.register(ECOCompressionService::reload);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> install(List.of()));
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new Rules());
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+            if (!success) return;
+            reload(server);
+            server.getPlayerList().getPlayers().forEach(ECOCompressionService::sync);
         });
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
+    }
+    private static void sync(ServerPlayer player) {
+        List<BulkUnits> chains = snapshot.chains();
+        int step = ECOCompressionSyncS2CPacket.CHAINS_PER_PACKET;
+        for (int offset = 0; offset < Math.max(1, chains.size()); offset += step) {
+            ECONetwork.sendToPlayer(player, new ECOCompressionSyncS2CPacket(chains.size(), offset,
+                chains.subList(offset, Math.min(offset + step, chains.size()))));
+        }
     }
     public static void install(List<BulkUnits> chains) {
         Map<AEItemKey, BulkUnits> index = new HashMap<>();
@@ -116,7 +123,7 @@ public final class ECOCompressionService {
     private static List<RecipeCandidate> recognize(CraftingRecipe recipe, RegistryAccess registries, Level level) {
         var ingredients = recipe.getIngredients();
         var nonempty = ingredients.stream().filter(ingredient -> !ingredient.isEmpty()).toList();
-        if (nonempty.isEmpty() || nonempty.stream().anyMatch(ingredient -> !ingredient.isSimple())) return List.of();
+        if (nonempty.isEmpty() || nonempty.stream().anyMatch(ingredient -> ingredient.requiresTesting())) return List.of();
         var output = recipe.getResultItem(registries);
         if (output.isEmpty()) return List.of();
         Set<AEItemKey> possible = new HashSet<>();
@@ -178,8 +185,9 @@ public final class ECOCompressionService {
         return List.copyOf(chains);
     }
     /** data/<namespace>/eco_compression/*.json: explicit conversions and exclusions. */
-    private static final class Rules extends SimpleJsonResourceReloadListener {
+    private static final class Rules extends SimpleJsonResourceReloadListener implements IdentifiableResourceReloadListener {
         Rules() { super(new Gson(), "eco_compression"); }
+        @Override public ResourceLocation getFabricId() { return NeoECOAE.id("eco_compression"); }
         @Override protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
             List<Edge> next = new ArrayList<>(); Set<AEItemKey> excluded = new HashSet<>();
             for (var file : files.entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()) {
@@ -194,11 +202,15 @@ public final class ECOCompressionService {
             }
             overrides = List.copyOf(next); disabled = Set.copyOf(excluded);
         }
-        /** An item id string, or Forge's {"item", "count", "nbt"} stack object. */
+        /** An item id string, or an {"item", "count", "nbt"} stack object. */
         private static AEItemKey key(JsonElement value) {
-            ItemStack stack = value.isJsonPrimitive()
-                ? CraftingHelper.getItemStack(GsonHelper.parse("{\"item\":" + value + "}"), false)
-                : CraftingHelper.getItemStack(value.getAsJsonObject(), true);
+            JsonElement json = value;
+            if (value.isJsonPrimitive()) {
+                JsonObject plain = new JsonObject();
+                plain.add("item", value);
+                json = plain;
+            }
+            ItemStack stack = RecipeJson.item(json);
             if (stack.isEmpty() || stack.getCount() != 1) throw new IllegalArgumentException("Compression rule keys require count 1");
             return ECOKeyFactory.item(stack);
         }

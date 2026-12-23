@@ -29,7 +29,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 
 final class CraftingControllerArtwork extends UIElement {
     private static final int[] PLUS_X = {1, 13, 25};
@@ -408,9 +408,9 @@ final class CraftingControllerArtwork extends UIElement {
         }
     }
 
-    private void drawFluidGauge(GUIContext context, int x, FluidStack fluid, int amount, int capacity, int tickX) {
-        int safeCapacity = Math.max(0, capacity);
-        int safeAmount = JdkCompat.clamp(amount, 0, safeCapacity);
+    private void drawFluidGauge(GUIContext context, int x, FluidStack fluid, long amount, long capacity, int tickX) {
+        long safeCapacity = Math.max(0, capacity);
+        long safeAmount = Math.max(0, Math.min(amount, safeCapacity));
         int height = safeCapacity <= 0 ? 0 : Math.round(GAUGE_INTERIOR_HEIGHT
             * opening.value(safeAmount / (double) safeCapacity));
         if (height > 0 && fluid != null && !fluid.isEmpty()) {

@@ -2,7 +2,7 @@ package cn.dancingsnow.neoecoae.api.multiblock;
 
 import appeng.me.cluster.IAEMultiBlock;
 import appeng.me.cluster.MBCalculator;
-import cn.dancingsnow.neoecoae.NeoECOAE;
+
 import cn.dancingsnow.neoecoae.blocks.entity.NEBlockEntity;
 import cn.dancingsnow.neoecoae.multiblock.placement.MultiBlockBuildController;
 import com.mojang.logging.LogUtils;
@@ -13,11 +13,10 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.event.TickEvent;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
+import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -31,7 +30,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Holds one ECO system offline while an addon replaces its real blocks over multiple server ticks. */
-@EventBusSubscriber(modid = NeoECOAE.MOD_ID)
+
 public final class ECOMultiblockReplacement {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final TicketType<BlockPos> TICKET = TicketType.create(
@@ -114,10 +113,16 @@ public final class ECOMultiblockReplacement {
         if (!level.getServer().isSameThread()) throw new IllegalStateException("Replacement requires the server thread");
     }
 
-    @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || ACTIVE.isEmpty()) return;
-        for (ServerLevel level : event.getServer().getAllLevels()) {
+    /** Called once during mod initialization. */
+    public static void registerEvents() {
+        ServerTickEvents.END_SERVER_TICK.register(ECOMultiblockReplacement::closeExpired);
+        ServerWorldEvents.UNLOAD.register((server, level) -> discard(level));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> server.getAllLevels().forEach(ECOMultiblockReplacement::discard));
+    }
+
+    private static void closeExpired(MinecraftServer server) {
+        if (ACTIVE.isEmpty()) return;
+        for (ServerLevel level : server.getAllLevels()) {
             Reservations reservations = ACTIVE.get(level);
             if (reservations == null) continue;
             for (Session session : List.copyOf(reservations.sessions)) {
@@ -131,15 +136,6 @@ public final class ECOMultiblockReplacement {
         }
     }
 
-    @SubscribeEvent
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) discard(level);
-    }
-
-    @SubscribeEvent
-    public static void onServerStopping(ServerStoppingEvent event) {
-        for (ServerLevel level : event.getServer().getAllLevels()) discard(level);
-    }
 
     private static void discard(ServerLevel level) {
         Reservations reservations = ACTIVE.get(level);

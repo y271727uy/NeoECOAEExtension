@@ -11,7 +11,7 @@ public final class WorkstationEnergy {
     private WorkstationEnergy() {}
 
     private static BigDecimal fePerAe() {
-        double ratio = PowerUnits.AE.convertTo(PowerUnits.FE, PowerMultiplier.CONFIG.multiply(1));
+        double ratio = PowerUnits.AE.convertTo(PowerUnits.TR, PowerMultiplier.CONFIG.multiply(1));
         if (!Double.isFinite(ratio) || ratio <= 0) throw new IllegalArgumentException("Invalid FE conversion");
         return BigDecimal.valueOf(ratio);
     }

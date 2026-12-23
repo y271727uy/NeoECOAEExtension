@@ -2,7 +2,7 @@
   "type": "neoecoae:cooling",
   "coolant": 12000,
   "input": {
-    "amount": 100,
+    "amount": 8100,
     "fluid": "neoecoae:cryotheum_solution"
   },
   "max_overclock": 9,

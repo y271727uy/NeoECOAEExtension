@@ -17,7 +17,7 @@ public final class ModularUI {
     /** Inserts a shift-clicked stack into host-owned storage; returns the remainder and never mutates the input. */
     @FunctionalInterface public interface HostQuickMove { ItemStack insert(ItemStack stack, boolean simulate); }
     private final HostQuickMove hostQuickMove;
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    @net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
     public ModularUI(UI ui){this(ui,net.minecraft.client.Minecraft.getInstance().player);}
     public ModularUI(UI ui,Player player){this(ui,player,(stack,simulate)->stack);}
     public ModularUI(UI ui,Player player,HostQuickMove hostQuickMove){this.ui=ui;this.player=player;this.hostQuickMove=hostQuickMove;ui.root().attachUI(this);}

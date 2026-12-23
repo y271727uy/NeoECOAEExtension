@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@Mixin(value = CraftingCalculation.class, remap = false)
+@Mixin(value = CraftingCalculation.class)
 public abstract class CraftingCalculationMixin implements ECOCraftingCalculationSettings,
         cn.dancingsnow.neoecoae.platform.mixin.CraftingCalculationDiagnosticsBridge {
     @Unique

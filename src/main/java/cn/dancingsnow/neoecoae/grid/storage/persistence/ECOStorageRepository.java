@@ -18,7 +18,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraftforge.server.ServerLifecycleHooks;
 
 /** One repository per server; native DimensionDataStorage owns the actual SavedData lifetime. */
 public final class ECOStorageRepository {
@@ -37,7 +36,7 @@ public final class ECOStorageRepository {
         });
     }
     public static Access open(ItemStack stack, ISaveProvider owner) {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = cn.dancingsnow.neoecoae.platform.NEPlatform.currentServer();
         if (server == null || !server.isSameThread()) {
             UUID id = ECOCellReference.id(stack);
             ECOCellSavedData data = new ECOCellSavedData(id == null ? new UUID(0, 0) : id);
@@ -62,11 +61,11 @@ public final class ECOStorageRepository {
         return session(server).open(stack, owner);
     }
     public static void release(ItemStack stack, ISaveProvider owner) {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = cn.dancingsnow.neoecoae.platform.NEPlatform.currentServer();
         if (server != null && server.isSameThread()) session(server).release(stack, owner);
     }
     public static void persistMetadata(ItemStack stack, boolean flush) {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = cn.dancingsnow.neoecoae.platform.NEPlatform.currentServer();
         UUID id = ECOCellReference.id(stack);
         if (server == null || !server.isSameThread() || id == null) return;
         ECOCellSavedData data = session(server).cells.get(id);

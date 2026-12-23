@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Reuses only null-tag keys, with the same public factory and content semantics as AE2. */
-@Mixin(value = AEFluidKey.class, remap = false)
+@Mixin(value = AEFluidKey.class)
 public abstract class AEFluidKeyFactoryMixin {
     @Inject(method = "of(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/nbt/CompoundTag;)Lappeng/api/stacks/AEFluidKey;",
         at = @At("HEAD"), cancellable = true)

@@ -4,10 +4,10 @@ import com.tterrag.registrate.AbstractRegistrate;
 import com.tterrag.registrate.providers.RegistrateProvider;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.data.PackOutput;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.client.model.generators.BlockModelBuilder;
-import net.minecraftforge.client.model.generators.ModelProvider;
-import net.minecraftforge.common.data.ExistingFileHelper;
+import net.fabricmc.api.EnvType;
+import io.github.fabricators_of_create.porting_lib.models.generators.ModelProvider;
+import io.github.fabricators_of_create.porting_lib.models.generators.block.BlockModelBuilder;
+import io.github.fabricators_of_create.porting_lib.data.ExistingFileHelper;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -33,7 +33,7 @@ public class NECellModelProvider extends ModelProvider<BlockModelBuilder> implem
     }
 
     @Override
-    public LogicalSide getSide() {
-        return LogicalSide.CLIENT;
+    public EnvType getSide() {
+        return EnvType.CLIENT;
     }
 }

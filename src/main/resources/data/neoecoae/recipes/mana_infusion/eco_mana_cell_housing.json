@@ -1,4 +1,12 @@
 {
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "appbot"
+      ]
+    }
+  ],
   "type": "botania:mana_infusion",
   "input": {
     "item": "neoecoae:eco_item_cell_housing"
@@ -6,11 +14,5 @@
   "output": {
     "item": "neoecoae:eco_mana_cell_housing"
   },
-  "mana": 100000,
-  "conditions": [
-    {
-      "type": "forge:mod_loaded",
-      "modid": "appbot"
-    }
-  ]
+  "mana": 100000
 }

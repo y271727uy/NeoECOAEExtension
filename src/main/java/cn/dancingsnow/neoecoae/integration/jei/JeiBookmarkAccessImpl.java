@@ -6,7 +6,8 @@ import cn.dancingsnow.neoecoae.integration.ae2.keyreuse.ECOKeyFactory;
 import appeng.api.stacks.AEKey;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.ingredients.ITypedIngredient;
-import mezz.jei.api.forge.ForgeTypes;
+import mezz.jei.api.fabric.constants.FabricTypes;
+import appeng.api.stacks.AEFluidKey;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -78,11 +79,8 @@ final class JeiBookmarkAccessImpl {
             var stack = ECOKeyFactory.fromItemStack(item.get());
             return stack == null ? null : stack.what();
         }
-        var fluid = ingredient.getIngredient(ForgeTypes.FLUID_STACK);
-        if (fluid.isPresent()) {
-            var stack = ECOKeyFactory.fromFluidStack(fluid.get());
-            return stack == null ? null : stack.what();
-        }
+        var fluid = ingredient.getIngredient(FabricTypes.FLUID_STACK);
+        if (fluid.isPresent()) return AEFluidKey.of(fluid.get().getFluid(), fluid.get().getTag().orElse(null));
 
         var stack = GenericEntryStackHelper.ingredientToStack(ingredient);
         return stack == null ? null : stack.what();

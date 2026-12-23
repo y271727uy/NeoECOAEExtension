@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "tag": "forge:dusts/black_tungsten_alloy"
+            "tag": "c:black_tungsten_alloy_dusts"
           }
         ]
       },

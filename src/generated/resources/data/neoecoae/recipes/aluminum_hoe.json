@@ -3,7 +3,7 @@
   "category": "equipment",
   "key": {
     "A": {
-      "tag": "forge:ingots/aluminum"
+      "tag": "c:aluminum_ingots"
     },
     "B": {
       "item": "minecraft:stick"

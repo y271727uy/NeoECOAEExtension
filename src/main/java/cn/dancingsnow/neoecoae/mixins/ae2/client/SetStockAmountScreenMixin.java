@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = appeng.client.gui.me.crafting.SetStockAmountScreen.class, remap = false)
+@Mixin(value = appeng.client.gui.me.crafting.SetStockAmountScreen.class)
 public abstract class SetStockAmountScreenMixin extends AEBaseScreen<SetStockAmountMenu> {
     @Shadow @Final private NumberEntryWidget amount;
     @Shadow private boolean amountInitialized;

@@ -1,17 +1,15 @@
 package cn.dancingsnow.neoecoae.platform.network;
 
+import java.util.concurrent.Executor;
+import java.util.function.Supplier;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
 
-/** Provides the sender or the local client only on the packet's registered receiving side. */
-public record NEPacketContext(NetworkEvent.Context context) {
-    public Player player() {
-        return context.getDirection() == NetworkDirection.PLAY_TO_SERVER ? context.getSender() : NEClientPacketContext.player();
-    }
+/** The sender on the server, or the local player on the client, plus that side's main thread. */
+public record NEPacketContext(Supplier<Player> receiver, Executor mainThread) {
+    public Player player() { return receiver.get(); }
 
     public void enqueueWork(Runnable task) {
-        context.enqueueWork(() -> {
+        mainThread.execute(() -> {
             if (player() != null) task.run();
         });
     }

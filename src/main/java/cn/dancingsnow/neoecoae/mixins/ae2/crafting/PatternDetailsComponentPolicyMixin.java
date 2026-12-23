@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = PatternDetailsHelper.class, remap = false)
+@Mixin(value = PatternDetailsHelper.class)
 public abstract class PatternDetailsComponentPolicyMixin {
     @Inject(method = {
         "decodePattern(Lappeng/api/stacks/AEItemKey;Lnet/minecraft/world/level/Level;)Lappeng/api/crafting/IPatternDetails;",

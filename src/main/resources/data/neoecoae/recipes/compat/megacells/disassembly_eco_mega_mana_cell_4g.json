@@ -1,12 +1,11 @@
 {
-  "conditions": [
+  "fabric:load_conditions": [
     {
-      "type": "forge:mod_loaded",
-      "modid": "megacells"
-    },
-    {
-      "type": "forge:mod_loaded",
-      "modid": "appbot"
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "megacells",
+        "appbot"
+      ]
     }
   ],
   "type": "neoecoae:storage_cell_disassembly",

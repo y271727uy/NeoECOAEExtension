@@ -4,7 +4,7 @@ import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
-/** Small project-owned encoder/decoder pair used by Forge SimpleChannel and our menu transport. */
+/** Small project-owned encoder/decoder pair used by our packets and our menu transport. */
 public record NEStreamCodec<B, V>(BiConsumer<B, V> encoder, Function<B, V> decoder) {
     public NEStreamCodec {
         Objects.requireNonNull(encoder);

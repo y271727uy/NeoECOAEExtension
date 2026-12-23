@@ -11,21 +11,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
+import cn.dancingsnow.neoecoae.util.AdjacentFluidStorages;
+import cn.dancingsnow.neoecoae.util.NEFluidTank;
+import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
 public class ECOFluidOutputHatchBlockEntity extends cn.dancingsnow.neoecoae.blocks.entity.NEBlockEntity<cn.dancingsnow.neoecoae.multiblock.cluster.NECraftingCluster, ECOFluidOutputHatchBlockEntity> implements NEBlockEntityUI {
 
-    public FluidTank tank = new FluidTank(NECraftingCluster.fluidHatchCapacity(null)) {
-        @Override
-        public int fill(FluidStack resource, IFluidHandler.FluidAction action) {
-            return getSpace() == 0 ? 0 : super.fill(resource, action);
-        }
-
+    public final NEFluidTank tank = new NEFluidTank(NECraftingCluster.fluidHatchCapacity(null)) {
         @Override
         protected void onContentsChanged() {
             setChanged();
@@ -38,7 +31,7 @@ public class ECOFluidOutputHatchBlockEntity extends cn.dancingsnow.neoecoae.bloc
     }
 
     /** Stable addon handler view, matching the 1.21.1 accessor. */
-    public FluidTank getFluidTankHandler() { return tank; }
+    public NEFluidTank getFluidTankHandler() { return tank; }
 
     @Override
     public void updateCluster(@Nullable NECraftingCluster cluster) {
@@ -58,18 +51,12 @@ public class ECOFluidOutputHatchBlockEntity extends cn.dancingsnow.neoecoae.bloc
         tank.readFromNBT(data);
     }
 
-    private final cn.dancingsnow.neoecoae.util.AdjacentFluidHandlers adjacentFluidHandlers =
-        new cn.dancingsnow.neoecoae.util.AdjacentFluidHandlers();
+    private final AdjacentFluidStorages neighbours = new AdjacentFluidStorages();
 
     public void tick(Level level, BlockPos pos, BlockState state) {
-        if (level.isClientSide || tank.isEmpty()) return;
+        if (!(level instanceof ServerLevel serverLevel) || tank.isEmpty()) return;
         for (Direction face : Direction.values()) {
-            IFluidHandler targetHandler = adjacentFluidHandlers.get(level, pos, face);
-            if (targetHandler != null) {
-                if (!FluidUtil.tryFluidTransfer(targetHandler, tank, tank.getFluidAmount(), true).isEmpty()) {
-                    return;
-                }
-            }
+            if (neighbours.push(serverLevel, pos, face, tank)) return;
         }
     }
 

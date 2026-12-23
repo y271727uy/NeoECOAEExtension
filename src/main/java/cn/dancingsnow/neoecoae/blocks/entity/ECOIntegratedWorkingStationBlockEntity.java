@@ -72,24 +72,25 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import cn.dancingsnow.neoecoae.platform.recipe.SizedIngredient;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import io.github.fabricators_of_create.porting_lib.block.CustomUpdateTagHandlingBlockEntity;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
+import cn.dancingsnow.neoecoae.platform.ui.TankFluidTransfer;
+import cn.dancingsnow.neoecoae.util.NEFluidTank;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.FilteringStorage;
+
 import org.jetbrains.annotations.Nullable;
 
 @Slf4j
 public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockEntity
-    implements NEManagedBlockEntity, IGridTickable, IUpgradeableObject, IConfigurableObject {
+    implements NEManagedBlockEntity, CustomUpdateTagHandlingBlockEntity, IGridTickable, IUpgradeableObject, IConfigurableObject {
 
     @Getter
     private final FieldManagedStorage syncStorage = new FieldManagedStorage(this);
 
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        cn.dancingsnow.neoecoae.platform.ForgeBlockCapabilities.revive(this);
-    }
 
     @Override
     public CompoundTag getUpdateTag() {
@@ -105,9 +106,9 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
                 .processPacket(this);
             CompoundTag aeTag = tag.copy();
             aeTag.remove(getSyncTag());
-            super.handleUpdateTag(aeTag);
+            load(aeTag);
         } else {
-            super.handleUpdateTag(tag);
+            load(tag);
         }
     }
 
@@ -115,7 +116,7 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
     protected static final int MAX_PROCESSING_STEPS = 200;
     // Holds one full high-energy network-switch recipe.
     protected static final int MAX_POWER_STORAGE = 16_000_000;
-    protected static final int MAX_TANK_CAPACITY = 64_000;
+    protected static final long MAX_TANK_CAPACITY = 64 * FluidConstants.BUCKET;
 
     private final IUpgradeInventory upgrades;
     private final IConfigManager configManager;
@@ -128,7 +129,7 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
     private final FilteredInternalInventory outputExposed = new FilteredInternalInventory(this.outputInv, AEItemFilters.EXTRACT_ONLY);
     private final InternalInventory invExposed = new CombinedInternalInventory(this.inputExposed, this.outputExposed);
 
-    protected final FluidTank inputTank = new FluidTank(MAX_TANK_CAPACITY) {
+    protected final NEFluidTank inputTank = new NEFluidTank(MAX_TANK_CAPACITY) {
         @Override
         protected void onContentsChanged() {
             markForUpdate();
@@ -136,7 +137,7 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
             onChangeTank();
         }
     };
-    protected final FluidTank outputTank = new FluidTank(MAX_TANK_CAPACITY) {
+    protected final NEFluidTank outputTank = new NEFluidTank(MAX_TANK_CAPACITY) {
         @Override
         protected void onContentsChanged() {
             markForUpdate();
@@ -149,54 +150,22 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
      * Fluid sources and sinks can be supplied by a formed multiblock controller.
      * The standalone workstation keeps using its own tanks.
      */
-    protected FluidTank getInputTank() {
+    protected NEFluidTank getInputTank() {
         return inputTank;
     }
 
-    protected FluidTank getOutputTank() {
+    protected NEFluidTank getOutputTank() {
         return outputTank;
     }
 
     @DescSynced
     boolean shouldAutoExport;
 
-    @Getter
-    private final IFluidHandler fluidCombined = new IFluidHandler() {
-        @Override
-        public int getTanks() {
-            return 2;
-        }
-
-        @Override
-        public FluidStack getFluidInTank(int tank) {
-            return tank == 0 ? getInputTank().getFluid() : getOutputTank().getFluid();
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return MAX_TANK_CAPACITY;
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank == 0 ? getInputTank().isFluidValid(stack) : getOutputTank().isFluidValid(stack);
-        }
-
-        @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            return getInputTank().fill(resource, action);
-        }
-
-        @Override
-        public FluidStack drain(FluidStack resource, FluidAction action) {
-            return getOutputTank().drain(resource, action);
-        }
-
-        @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            return getOutputTank().drain(maxDrain, action);
-        }
-    };
+    /** Outside view: insert into the input tank, extract from the output tank. */
+    public Storage<FluidVariant> getFluidStorage() {
+        return new CombinedStorage<>(List.of(
+            FilteringStorage.insertOnlyOf(getInputTank()), FilteringStorage.extractOnlyOf(getOutputTank())));
+    }
 
     @Getter
     @DescSynced
@@ -216,10 +185,6 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
 
     @SuppressWarnings("UnstableApiUsage")
     private final HashMap<Direction, Map<AEKeyType, ExternalStorageStrategy>> exportStrategies = new HashMap<>();
-    private final net.minecraftforge.energy.IEnergyStorage externalEnergy=new appeng.helpers.ForgeEnergyAdapter(this);
-    public @Nullable net.minecraftforge.energy.IEnergyStorage getEnergyStorage(@Nullable Direction side){
-        return side==null||getPowerSides().contains(side)?externalEnergy:null;
-    }
 
     public ECOIntegratedWorkingStationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -332,7 +297,7 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
     }
 
     @Override
-    protected InternalInventory getExposedInventoryForSide(Direction facing) {
+    public InternalInventory getExposedInventoryForSide(Direction facing) {
         return this.invExposed;
     }
 
@@ -368,7 +333,7 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
             }
             if (task.hasFluidOutput()) {
                 FluidStack fluidOutput = task.fluidOutput();
-                if (getOutputTank().fill(fluidOutput, IFluidHandler.FluidAction.SIMULATE) == fluidOutput.getAmount()) {
+                if (getOutputTank().fill(fluidOutput, true) == fluidOutput.getAmount()) {
                     return true;
                 }
 
@@ -489,7 +454,7 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
                     }
 
                     if (!fluidOut.isEmpty()) {
-                        fluidCanInsert = this.getOutputTank().fill(fluidOut, IFluidHandler.FluidAction.SIMULATE) >= fluidOut.getAmount() - 0.01;
+                        fluidCanInsert = this.getOutputTank().fill(fluidOut, true) == fluidOut.getAmount();
                     }
 
                     // Only execute if both outputs can be placed; otherwise keep progress to retry later
@@ -503,8 +468,7 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
                         }
 
                         if (!fluidOut.isEmpty()) {
-                            int added = this.getOutputTank().fill(fluidOut, IFluidHandler.FluidAction.EXECUTE);
-                            fluidInserted = added >= fluidOut.getAmount() - 0.01;
+                            fluidInserted = this.getOutputTank().fill(fluidOut, false) == fluidOut.getAmount();
                         }
 
                         if (itemInserted && fluidInserted) {
@@ -532,7 +496,7 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
 
                             FluidStack fluidStack = this.getInputTank().getFluid();
                             if (out.inputFluid().test(fluidStack)) {
-                                getInputTank().drain(cn.dancingsnow.neoecoae.platform.nbt.NEStacks.withAmount(fluidStack, out.inputFluid().amount()), IFluidHandler.FluidAction.EXECUTE);
+                                getInputTank().drain(cn.dancingsnow.neoecoae.platform.nbt.NEStacks.withAmount(fluidStack, out.inputFluid().amount()), false);
                             }
 
                             this.setProcessingTime(0);
@@ -576,12 +540,11 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
                 FluidStack outFluid = this.getOutputTank().getFluid();
                 GenericStack fluid = ECOKeyFactory.fromFluidStack(outFluid);
                 if (fluid != null && fluid.what() != null) {
-                    // Draining mutates outFluid in place; only the returned stack retains its fluid and tag.
-                    var extracted = this.getOutputTank().drain(outFluid, IFluidHandler.FluidAction.EXECUTE);
+                    var extracted = this.getOutputTank().drain(outFluid, false);
                     var inserted = target.insert(fluid.what(), extracted.getAmount(), Actionable.MODULATE, source);
-                    extracted.shrink((int) inserted);
+                    extracted.shrink(inserted);
                     if (!extracted.isEmpty()) {
-                        this.getOutputTank().fill(extracted, IFluidHandler.FluidAction.EXECUTE);
+                        this.getOutputTank().fill(extracted, false);
                     }
 
                     if (this.getOutputTank().getFluidAmount() == 0) clearFluidOut();
@@ -685,8 +648,8 @@ public class ECOIntegratedWorkingStationBlockEntity extends AENetworkPowerBlockE
 
     public ModularUI createUI(BlockUIMenuType.BlockUIHolder holder) {
         return IntegratedWorkstationUI.create(new IntegratedWorkstationUI.Config(
-            getInputTank(), getOutputTank(), (IItemHandlerModifiable) getInternalInventory().toItemHandler(),
-            (IItemHandlerModifiable) upgrades.toItemHandler(), () -> (int) ((long) processingTime * MAX_PROCESSING_STEPS / Math.max(1, getMaxProcessingTime())), MAX_PROCESSING_STEPS,
+            TankFluidTransfer.of(this::getInputTank), TankFluidTransfer.of(this::getOutputTank), getInternalInventory(),
+            upgrades, () -> (int) ((long) processingTime * MAX_PROCESSING_STEPS / Math.max(1, getMaxProcessingTime())), MAX_PROCESSING_STEPS,
             this::clearFluid, this::clearFluidOut, () -> shouldAutoExport,
             enabled -> {
                 shouldAutoExport = enabled;

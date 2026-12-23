@@ -12,7 +12,6 @@ import cn.dancingsnow.neoecoae.grid.crafting.execution.batch.provider.ECOBatchAd
 import cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPULogic;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.job.ExecutingCraftingJob;
 import cn.dancingsnow.neoecoae.integration.ae2.ECOExternalProviderBlocking;
-import cn.dancingsnow.neoecoae.integration.ae2lt.ECOAe2LtDirectDispatch;
 import cn.dancingsnow.neoecoae.api.me.ECOFastPathFacade;
 import java.util.Iterator;
 import java.util.function.Consumer;
@@ -107,19 +106,7 @@ public final class ECOCraftingProviderDispatcher {
             boolean allowScaling = !(provider instanceof ECOParallelCraftingProvider)
                     && !ECOFastPathFacade.takesPrecedenceOverScaling(provider)
                     && !ECOFastPathFacade.supportsJobAwarePush(provider);
-            boolean useAe2Lt = allowScaling && ECOAe2LtDirectDispatch.supports(provider);
-            var direct = useAe2Lt ? ECOAe2LtDirectDispatch.inspect(provider, request) : null;
-            if (direct != null) {
-                long accepted = processing.dispatchNative(
-                        request, provider, singlePower, energyService, markProviderAttempt, direct
-                );
-                if (accepted > 0L || request.job().suspended) {
-                    return accepted;
-                }
-                continue;
-            }
-
-            boolean allowGenericBatch = !blocking && !useAe2Lt;
+            boolean allowGenericBatch = !blocking;
             if (allowScaling && allowGenericBatch
                     && processing.canScale(request, provider, smartDoubling && processing.canProcess(pattern))) {
                 long accepted = processing.dispatchScaled(

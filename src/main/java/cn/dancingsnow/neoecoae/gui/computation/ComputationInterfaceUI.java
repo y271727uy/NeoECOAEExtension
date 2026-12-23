@@ -23,7 +23,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import appeng.api.inventories.InternalInventory;
 import cn.dancingsnow.neoecoae.gui.GuiTitleProvider;
 
 /** Configuration surface for the computation host's fast-planning item match rules. */
@@ -194,7 +194,7 @@ public final class ComputationInterfaceUI {
     }
 
     private static final class FuzzyPlanningFilterSlot extends ItemHandlerSlot {
-        private FuzzyPlanningFilterSlot(IItemHandlerModifiable itemHandler, int index) {
+        private FuzzyPlanningFilterSlot(InternalInventory itemHandler, int index) {
             super(itemHandler, index);
         }
 

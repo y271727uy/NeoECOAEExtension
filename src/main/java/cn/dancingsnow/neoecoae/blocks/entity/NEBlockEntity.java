@@ -23,6 +23,7 @@ import cn.dancingsnow.neoecoae.multiblock.calculator.NEClusterCalculator;
 import cn.dancingsnow.neoecoae.multiblock.cluster.NECluster;
 import com.lowdragmc.lowdraglib.networking.s2c.SPacketManagedPayload;
 import com.lowdragmc.lowdraglib.syncdata.blockentity.IAutoSyncBlockEntity;
+import io.github.fabricators_of_create.porting_lib.block.CustomUpdateTagHandlingBlockEntity;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.core.BlockPos;
@@ -45,7 +46,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class NEBlockEntity<C extends NECluster<C>, E extends NEBlockEntity<C, E>>
-    extends AENetworkBlockEntity implements IAEMultiBlock<C> {
+    extends AENetworkBlockEntity implements IAEMultiBlock<C>, CustomUpdateTagHandlingBlockEntity {
 
     private static final IGridNodeListener<NEBlockEntity<?, ?>> NODE_LISTENER =
         new BlockEntityNodeListener<>() {
@@ -236,11 +237,6 @@ public abstract class NEBlockEntity<C extends NECluster<C>, E extends NEBlockEnt
         return tag;
     }
 
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        cn.dancingsnow.neoecoae.platform.ForgeBlockCapabilities.revive(this);
-    }
 
     @Override
     public void handleUpdateTag(CompoundTag tag) {
@@ -249,9 +245,9 @@ public abstract class NEBlockEntity<C extends NECluster<C>, E extends NEBlockEnt
             new SPacketManagedPayload(tag.getCompound(managed.getSyncTag())).processPacket(managed);
             CompoundTag aeTag = tag.copy();
             aeTag.remove(managed.getSyncTag());
-            super.handleUpdateTag(aeTag);
+            load(aeTag);
         } else {
-            super.handleUpdateTag(tag);
+            load(tag);
         }
     }
 

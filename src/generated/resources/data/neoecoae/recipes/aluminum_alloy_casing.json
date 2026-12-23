@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "A": {
-      "tag": "forge:ingots/aluminum_alloy"
+      "tag": "c:aluminum_alloy_ingots"
     },
     "B": {
       "item": "ae2:quartz_vibrant_glass"

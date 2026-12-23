@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(targets = "appeng.parts.automation.StorageLevelEmitterPart$1", remap = false)
+@Mixin(targets = "appeng.parts.automation.StorageLevelEmitterPart$1")
 public abstract class StorageLevelWatcherMixin implements StorageWatcherScope {
     @Unique private StorageLevelEmitterPart neoecoae$emitter;
 

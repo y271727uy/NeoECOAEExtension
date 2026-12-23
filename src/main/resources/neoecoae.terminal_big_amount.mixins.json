@@ -17,6 +17,5 @@
   },
   "mixinextras": {
     "minVersion": "0.5.3"
-  },
-  "refmap": "neoecoae.refmap.json"
+  }
 }

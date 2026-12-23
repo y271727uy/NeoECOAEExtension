@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Keeps terminal pinned-row decorations, refreshes, and pruning isolated to the terminal's ME network. */
-@Mixin(value = MEStorageScreen.class, remap = false)
+@Mixin(value = MEStorageScreen.class)
 public abstract class MEStorageScreenPinnedMixin {
     @Shadow
     @Final
@@ -28,7 +28,7 @@ public abstract class MEStorageScreenPinnedMixin {
     @Unique
     private long neoecoae$lastPinRevision = -1L;
 
-    @Inject(method = {"containerTick()V", "m_181908_()V"}, at = @At("TAIL"))
+    @Inject(method = {"containerTick()V"}, at = @At("TAIL"))
     private void neoecoae$refreshNetworkPinnedRow(CallbackInfo ci) {
         if (((MEStorageScreen<?>) (Object) this).getMenu() instanceof ECONetworkIdHost host) {
             long networkId = host.neoecoae$getNetworkId();
@@ -59,7 +59,7 @@ public abstract class MEStorageScreenPinnedMixin {
         return original.call(what);
     }
 
-    @Inject(method = {"removed()V", "m_7861_()V"}, at = @At("TAIL"))
+    @Inject(method = {"removed()V"}, at = @At("TAIL"))
     private void neoecoae$markNetworkPinsPrunable(CallbackInfo ci) {
         if (((MEStorageScreen<?>) (Object) this).getMenu() instanceof ECONetworkIdHost host) {
             long networkId = host.neoecoae$getNetworkId();

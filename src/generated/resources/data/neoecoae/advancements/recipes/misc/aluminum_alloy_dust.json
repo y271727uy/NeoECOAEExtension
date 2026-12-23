@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "tag": "forge:dusts/aluminum"
+            "tag": "c:aluminum_dusts"
           }
         ]
       },
@@ -15,7 +15,7 @@
       "conditions": {
         "items": [
           {
-            "tag": "forge:dusts/certus_quartz"
+            "tag": "c:certus_quartz_dusts"
           }
         ]
       },
@@ -25,7 +25,7 @@
       "conditions": {
         "items": [
           {
-            "tag": "forge:dusts/iron"
+            "tag": "c:iron_dusts"
           }
         ]
       },

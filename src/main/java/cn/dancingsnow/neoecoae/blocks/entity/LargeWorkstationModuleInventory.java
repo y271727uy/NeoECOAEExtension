@@ -1,17 +1,18 @@
 package cn.dancingsnow.neoecoae.blocks.entity;
 
+import appeng.api.inventories.BaseInternalInventory;
 import cn.dancingsnow.neoecoae.recipe.LargeWorkstationModule;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.ItemStackHandler;
 
 /** One persistent upgrade card, separate from recipe inputs and speed upgrades. */
-final class LargeWorkstationModuleInventory extends ItemStackHandler {
+final class LargeWorkstationModuleInventory extends BaseInternalInventory {
     private final Runnable changed;
+    private ItemStack card = ItemStack.EMPTY;
 
-    LargeWorkstationModuleInventory(Runnable changed) {
-        super(1);
-        this.changed = changed;
-    }
+    LargeWorkstationModuleInventory(Runnable changed) { this.changed = changed; }
+
+    @Override
+    public int size() { return 1; }
 
     @Override
     public int getSlotLimit(int slot) { return 1; }
@@ -19,14 +20,18 @@ final class LargeWorkstationModuleInventory extends ItemStackHandler {
     @Override
     public boolean isItemValid(int slot, ItemStack stack) { return LargeWorkstationModule.isUpgradeCard(stack); }
 
+    /** Restores a saved card without announcing a change. */
+    void load(ItemStack saved) { card = saved; }
+
     @Override
-    public void setStackInSlot(int slot, ItemStack stack) {
+    public ItemStack getStackInSlot(int slot) { return card; }
+
+    @Override
+    public void setItemDirect(int slot, ItemStack stack) {
         if (!stack.isEmpty() && (!isItemValid(slot, stack) || stack.getCount() > 1)) {
             throw new IllegalArgumentException("A workstation module slot holds one upgrade card");
         }
-        super.setStackInSlot(slot, stack);
+        card = stack;
+        changed.run();
     }
-
-    @Override
-    protected void onContentsChanged(int slot) { changed.run(); }
 }

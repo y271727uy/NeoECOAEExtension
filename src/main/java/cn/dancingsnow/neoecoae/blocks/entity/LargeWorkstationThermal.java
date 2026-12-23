@@ -3,6 +3,7 @@ package cn.dancingsnow.neoecoae.blocks.entity;
 import cn.dancingsnow.neoecoae.platform.JdkCompat;
 
 import cn.dancingsnow.neoecoae.config.NEConfig;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.minecraft.nbt.CompoundTag;
 
 /**
@@ -13,7 +14,8 @@ import net.minecraft.nbt.CompoundTag;
 public final class LargeWorkstationThermal {
     public static final int TICKS_PER_SECOND = 20;
     public static final int RECOVERY_TICKS = 15 * TICKS_PER_SECOND;
-    public static final int COOLANT_PER_TICK = 100;
+    /** One standard circulation: a tenth of a bucket, in droplets. */
+    public static final long COOLANT_PER_TICK = FluidConstants.BUCKET / 10;
     public static final double ZERO_CELSIUS = 273.15;
     /** Idle floor: work accumulates heat from 0 °C and cooling never goes below it. */
     public static final double MIN_TEMPERATURE = ZERO_CELSIUS;
@@ -208,9 +210,9 @@ public final class LargeWorkstationThermal {
     public record TickResult(State state, double processingHeat, double preheatHeat, double cooling, double naturalCooling) {}
 
     /** A fully paid thermostat tick circulates coolant even when holding or heating its target. */
-    record RegulationPlan(int coolantAmount, TickResult result) {}
+    record RegulationPlan(long coolantAmount, TickResult result) {}
 
-    static RegulationPlan regulate(State state, double processingLoad, double target, int coolantTier, int minimumCoolant) {
+    static RegulationPlan regulate(State state, double processingLoad, double target, int coolantTier, long minimumCoolant) {
         if (mediumRules()) {
             return regulateNewton(state, processingLoad, target, coolantTier, minimumCoolant);
         }
@@ -240,16 +242,16 @@ public final class LargeWorkstationThermal {
             next = Math.max(boundedTarget, baseline - cooling);
         }
         double needed = Math.ceil(cooling / coolingPerTick * COOLANT_PER_TICK);
-        int coolant = (int) Math.min(Integer.MAX_VALUE, Math.max(minimumCoolant, needed));
+        long coolant = (long) Math.max(minimumCoolant, needed);
         return new RegulationPlan(coolant, new TickResult(new State(next, false, 0), processing, heating, cooling, natural));
     }
 
     /**
      * MEDIUM thermostat. Coolant is billed only for heat actually removed, at the Newton rate of the current
-     * temperature and with the circulation overhead of {@code circulation / 100 mB}: the closer the target sits to the
+     * temperature and with the circulation overhead of {@code circulation / COOLANT_PER_TICK}: the closer the target sits to the
      * idle floor, the more coolant every kelvin costs. Holding or heating needs no coolant at all.
      */
-    private static RegulationPlan regulateNewton(State state, double processingLoad, double target, int coolantTier, int circulation) {
+    private static RegulationPlan regulateNewton(State state, double processingLoad, double target, int coolantTier, long circulation) {
         if (coolingPerSecond(coolantTier) <= 0 || circulation <= 0) {
             throw new IllegalArgumentException("Regulation requires a supported coolant and positive circulation");
         }
@@ -277,7 +279,7 @@ public final class LargeWorkstationThermal {
             next = baseline;
         }
         double needed = cooling > 0 ? Math.ceil(overhead * cooling / coolingPerTick * COOLANT_PER_TICK) : 0;
-        int coolant = (int) Math.min(Integer.MAX_VALUE, needed);
+        long coolant = (long) needed;
         return new RegulationPlan(coolant, new TickResult(new State(next, false, 0), processing, heating, cooling, natural));
     }
 

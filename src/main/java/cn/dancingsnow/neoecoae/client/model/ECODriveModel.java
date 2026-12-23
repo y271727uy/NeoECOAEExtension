@@ -28,8 +28,8 @@ public class ECODriveModel implements BasicUnbakedModel {
         Function<Material, TextureAtlasSprite> function,
         ModelState modelState, ResourceLocation modelLocation
     ) {
-        BakedModel driveEmptyModel = modelBaker.bake(DRIVE_EMPTY, modelState, function);
-        BakedModel driveFullModel = modelBaker.bake(DRIVE_FULL, modelState, function);
+        BakedModel driveEmptyModel = modelBaker.bake(DRIVE_EMPTY, modelState);
+        BakedModel driveFullModel = modelBaker.bake(DRIVE_FULL, modelState);
         Preconditions.checkNotNull(driveEmptyModel);
         Preconditions.checkNotNull(driveFullModel);
         return new ECODriveBakedModel(

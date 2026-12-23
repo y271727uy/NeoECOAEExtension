@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.Unique;
 import java.util.ArrayList;
 import java.util.List;
 
-@Mixin(value = PatternEncodingTermScreen.class, remap = false)
+@Mixin(value = PatternEncodingTermScreen.class)
 public class PatternEncodingTermScreenMixin<C extends PatternEncodingTermMenu> extends MEStorageScreen<C> {
     @Unique
     private UploadButton neoecoae$uploadButton;

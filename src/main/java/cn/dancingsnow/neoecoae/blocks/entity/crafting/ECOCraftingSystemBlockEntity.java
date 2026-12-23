@@ -70,7 +70,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -792,7 +792,7 @@ public class ECOCraftingSystemBlockEntity extends NEBlockEntity<NECraftingCluste
             ? cluster.getOutputHatch().tank.getFluid() : FluidStack.EMPTY;
     }
 
-    public int getDisplayedOutputCapacity() {
+    public long getDisplayedOutputCapacity() {
         return cluster != null && cluster.getOutputHatch() != null
             ? cluster.getOutputHatch().tank.getCapacity() : 0;
     }
@@ -1210,7 +1210,7 @@ public class ECOCraftingSystemBlockEntity extends NEBlockEntity<NECraftingCluste
         if (level != null) {
             return level.registryAccess();
         }
-        return net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer()
+        return cn.dancingsnow.neoecoae.platform.NEPlatform.currentServer()
             .registryAccess();
     }
 

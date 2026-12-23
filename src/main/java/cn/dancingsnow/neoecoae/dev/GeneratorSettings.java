@@ -2,7 +2,7 @@ package cn.dancingsnow.neoecoae.dev;
 
 import java.util.Random;
 
-/** Amounts use each AE key's native storage unit (items, mB, etc.). */
+/** Amounts use each AE key's native storage unit (items, fluid droplets, etc.). */
 public record GeneratorSettings(int types, long minimum, long maximum, int interval) {
     public static final GeneratorSettings DEFAULT = new GeneratorSettings(16, 1, 64, 20);
 

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = CraftAmountMenu.class, remap = false)
+@Mixin(value = CraftAmountMenu.class)
 public abstract class CraftAmountMenuMixin extends AEBaseMenu {
     protected CraftAmountMenuMixin(MenuType<?> type, int id, Inventory inventory, Object host) {
         super(type, id, inventory, host);

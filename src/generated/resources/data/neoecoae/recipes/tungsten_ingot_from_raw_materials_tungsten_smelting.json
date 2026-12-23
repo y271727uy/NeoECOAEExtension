@@ -4,10 +4,7 @@
   "cookingtime": 200,
   "experience": 1.0,
   "ingredient": {
-    "tag": "forge:raw_materials/tungsten"
+    "tag": "c:raw_tungsten_ores"
   },
-  "result": {
-    "count": 1,
-    "item": "neoecoae:tungsten_ingot"
-  }
+  "result": "neoecoae:tungsten_ingot"
 }

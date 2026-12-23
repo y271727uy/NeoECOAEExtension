@@ -73,11 +73,9 @@ public class FixedBlockEntityRenderers {
             poseStack.pushPose();
             BlockPos pos = blockEntity.getBlockPos();
             poseStack.translate(pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ());
-            try (var lighting = new FixedModelLighting(level, pos, blockEntity.getBlockState(), poseStack.last(), bufferSource)) {
-                renderer.renderFixed(blockEntity, partialTick, poseStack, lighting, packedLight, packedOverlay);
-            } finally {
-                poseStack.popPose();
-            }
+            var lighting = new FixedModelLighting(level, pos, blockEntity.getBlockState(), poseStack.last(), bufferSource);
+            renderer.renderFixed(blockEntity, partialTick, poseStack, lighting, packedLight, packedOverlay);
+            poseStack.popPose();
         }
     }
 

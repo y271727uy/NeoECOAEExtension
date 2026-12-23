@@ -42,16 +42,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.server.ServerStartedEvent;
+import appeng.api.inventories.InternalInventory;
+import net.minecraft.server.MinecraftServer;
 import org.slf4j.LoggerFactory;
 
 /** Opt-in development-server acceptance. Never runs in an installed production instance. */
 public final class StorageSavedDataServerProbe {
     private StorageSavedDataServerProbe() {}
-    public static void started(ServerStartedEvent event) {
+    public static void started(MinecraftServer server) {
         String phase = System.getProperty("neoecoae.storageSavedDataSmoke", "");
-        if (net.minecraftforge.fml.loading.FMLEnvironment.production || phase.isEmpty()) return;
-        MinecraftServer server = event.getServer();
+        if (!cn.dancingsnow.neoecoae.platform.NEPlatform.isDevelopment() || phase.isEmpty()) return;
+
         try {
             run(server, phase);
             LoggerFactory.getLogger(StorageSavedDataServerProbe.class).info("SAVEDDATA_ACCEPTANCE_PASS phase={}", phase);
@@ -166,10 +167,10 @@ public final class StorageSavedDataServerProbe {
             "Legacy reconciliation violated conservation");
     }
 
-    private static net.minecraftforge.items.IItemHandler componentHandler(ECOStorageSystemBlockEntity host) throws ReflectiveOperationException {
+    private static InternalInventory componentHandler(ECOStorageSystemBlockEntity host) throws ReflectiveOperationException {
         var field = ECOStorageSystemBlockEntity.class.getDeclaredField("infiniteComponentItemHandler");
         field.setAccessible(true);
-        return (net.minecraftforge.items.IItemHandler) field.get(host);
+        return (InternalInventory) field.get(host);
     }
 
     private static void prepareInterruptedEscrow(ServerLevel world, Path root, AEKey key, IActionSource action) throws Exception {

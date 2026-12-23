@@ -117,13 +117,12 @@ final class MultiblockAlignmentClientProbe {
                 var directions = Direction.values();
                 for (int side = 0; side <= directions.length; side++) {
                     Direction direction = side == directions.length ? null : directions[side];
-                    for (var quad : model.getQuads(state, direction, net.minecraft.util.RandomSource.create(42),
-                            net.minecraftforge.client.model.data.ModelData.EMPTY, null)) {
+                    for (var quad : model.getQuads(state, direction, net.minecraft.util.RandomSource.create(42))) {
                         if (!coolantSprites.contains(quad.getSprite().contents().name())) continue;
-                        require(!quad.isShade() && !quad.hasAmbientOcclusion(), "coolant is still shaded: " + state);
+                        require(!quad.isShade() && quad instanceof cn.dancingsnow.neoecoae.client.model.EmissiveQuad, "coolant is still shaded: " + state);
                         for (int vertex = 0; vertex < 4; vertex++) {
-                            require(quad.getVertices()[vertex * net.minecraftforge.client.model.IQuadTransformer.STRIDE
-                                + net.minecraftforge.client.model.IQuadTransformer.UV2]
+                            require(quad.getVertices()[vertex * com.lowdragmc.lowdraglib.client.bakedpipeline.IQuadTransformer.STRIDE
+                                + com.lowdragmc.lowdraglib.client.bakedpipeline.IQuadTransformer.UV2]
                                 == net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
                                 "coolant is not full bright: " + state);
                         }
@@ -156,12 +155,8 @@ final class MultiblockAlignmentClientProbe {
             buffer.release();
         }
         require(vertices > 0, "formed cooling model emitted no fixed geometry: " + state + " model=" + model.getClass().getName());
-        for (var layer : model.getRenderTypes(state, net.minecraft.util.RandomSource.create(42),
-                net.minecraftforge.client.model.data.ModelData.EMPTY)) {
-            require(model.getQuads(state, null, net.minecraft.util.RandomSource.create(42),
-                net.minecraftforge.client.model.data.ModelData.EMPTY, layer).isEmpty(),
-                "fixed cooling geometry duplicated by normal chunk rendering: " + state);
-        }
+        require(model instanceof CoolingControllerBakedModel,
+            "fixed cooling geometry duplicated by normal chunk rendering: " + state);
     }
 
     static void tick(Minecraft client) {

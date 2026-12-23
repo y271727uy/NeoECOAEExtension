@@ -2,7 +2,6 @@ package cn.dancingsnow.neoecoae.integration.common.xei.recipe;
 
 import appeng.api.stacks.GenericStack;
 import cn.dancingsnow.neoecoae.grid.crafting.display.format.DisplayNumbers;
-import cn.dancingsnow.neoecoae.integration.appflux.WorkstationFluxEnergy;
 import cn.dancingsnow.neoecoae.recipe.LargeWorkstationModule;
 import cn.dancingsnow.neoecoae.recipe.LargeWorkstationRecipe;
 import cn.dancingsnow.neoecoae.recipe.LargeWorkstationRecipeGroup;
@@ -19,7 +18,6 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-import cn.dancingsnow.neoecoae.integration.ae2lt.WorkstationLightningInputs;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -111,19 +109,10 @@ public final class LargeWorkstationRecipeDisplay {
         var fe = energyAmount(BigDecimal.valueOf(recipe.feEnergy()), compact, true);
         if (recipe.feEnergy() == 0) return ae;
         if (recipe.feAlternative()) return Component.translatable(PREFIX + "energy_or", ae, fe);
-        if (!WorkstationFluxEnergy.available()) {
-            return energyAmount(BigDecimal.valueOf(recipe.energy()).add(WorkstationEnergy.aeEquivalent(recipe.feEnergy())), compact, false);
-        }
-        if (recipe.energy() == 0) return fe;
-        return Component.translatable(PREFIX + (recipe.feAlternative() ? "energy_or" : "energy_and"), ae, fe);
+        return energyAmount(BigDecimal.valueOf(recipe.energy()).add(WorkstationEnergy.aeEquivalent(recipe.feEnergy())), compact, false);
     }
 
-    /** The summary prefers FE when its storage integration is installed. */
     public static Component summaryEnergy(LargeWorkstationRecipe recipe) {
-        if (recipe.feEnergy() > 0 && WorkstationFluxEnergy.available()
-            && (recipe.energy() == 0 || recipe.feAlternative())) {
-            return energyAmount(BigDecimal.valueOf(recipe.feEnergy()), true, true);
-        }
         if (recipe.feAlternative()) return energyAmount(BigDecimal.valueOf(recipe.energy()), true, false);
         return energyValue(recipe, true);
     }
@@ -233,13 +222,6 @@ public final class LargeWorkstationRecipeDisplay {
         lines.add(detailLine("time_label", duration(recipe)));
         if (showBatch) lines.add(detailLine("batch_label", resourceTooltip(recipe.outputs())));
         if (!recipe.extraInputs().isEmpty()) lines.add(detailLine("extra_required_label", resourceTooltip(recipe.extraInputs())));
-        for (var input : recipe.extraInputs()) {
-            var pair = WorkstationLightningInputs.forExtreme(input.what());
-            if (pair != null && input.amount() <= Long.MAX_VALUE / pair.ratio()) {
-                lines.add(Component.literal("  ").append(Component.translatable("jei.ae2lt.lightning_simulation.substitution",
-                    input.amount() * pair.ratio())));
-            }
-        }
     }
 
     private static Component detailLine(String label, Component value) {

@@ -35,7 +35,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.function.Consumer;
 
 @SuppressWarnings("removal")
-@Mixin(value = CraftingCPUMenu.class, remap = false)
+@Mixin(value = CraftingCPUMenu.class)
 public class CraftingCpuMenuMixin extends AEBaseMenu implements cn.dancingsnow.neoecoae.api.me.menu.ECOBigOrderStatusHost,
         cn.dancingsnow.neoecoae.api.me.menu.ECOCraftingCpuControl {
     @Unique private cn.dancingsnow.neoecoae.api.me.bigorder.ECOBigOrderProgress neoecoae$bigProgress;
@@ -161,8 +161,7 @@ public class CraftingCpuMenuMixin extends AEBaseMenu implements cn.dancingsnow.n
     @Inject(
         // AE2 is not remapped by this mixin; accept its named development
         // override and the SRG override shipped in Forge release JARs.
-        method = {"removed(Lnet/minecraft/world/entity/player/Player;)V",
-            "m_6877_(Lnet/minecraft/world/entity/player/Player;)V"},
+        method = {"removed(Lnet/minecraft/world/entity/player/Player;)V"},
         at = {@At("TAIL")}
     )
     public void onRemoved(Player player, CallbackInfo ci) {
@@ -174,7 +173,7 @@ public class CraftingCpuMenuMixin extends AEBaseMenu implements cn.dancingsnow.n
     }
 
     @Inject(
-        method = {"broadcastChanges()V", "m_38946_()V"},
+        method = {"broadcastChanges()V"},
         at = {@At("HEAD")}
     )
     public void onBroadcastChanges(CallbackInfo ci) {

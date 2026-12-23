@@ -10,7 +10,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * Prevents repeated block-entity lifecycle callbacks from registering the same async logic more than once.
  */
-@Mixin(value = AsyncThreadData.class, remap = false)
+@Mixin(value = AsyncThreadData.class)
 public abstract class AsyncThreadDataMixin {
     @Redirect(
         method = "addAsyncLogic",

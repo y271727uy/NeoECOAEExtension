@@ -1,5 +1,6 @@
 package cn.dancingsnow.neoecoae.platform.ui.runtime.gui.ui.elements;
 
+import cn.dancingsnow.neoecoae.platform.ui.GuiText;
 import cn.dancingsnow.neoecoae.platform.ui.runtime.gui.ui.UIElement;
 import cn.dancingsnow.neoecoae.platform.ui.runtime.gui.ui.rendering.GUIContext;
 import cn.dancingsnow.neoecoae.platform.ui.runtime.gui.ui.data.*;
@@ -54,8 +55,8 @@ public class TextElement extends UIElement implements IBindable<Component>{
         context.graphics.pose().pushPose();
         try{
             context.graphics.pose().scale(scale,scale,1);
-            if(textStyle.wrap==TextWrap.WRAP){float ly=y/scale;for(var line:font.split(text,Math.max(1,(int)available))){context.graphics.drawString(font,line,x/scale,ly,textStyle.color,textStyle.shadow);ly+=font.lineHeight+textStyle.lineSpacing;}}
-            else context.graphics.drawString(font,text.getVisualOrderText(),x/scale,y/scale,textStyle.color,textStyle.shadow);
+            if(textStyle.wrap==TextWrap.WRAP){float ly=y/scale;for(var line:font.split(text,Math.max(1,(int)available))){GuiText.draw(context.graphics,font,line,x/scale,ly,textStyle.color,textStyle.shadow);ly+=font.lineHeight+textStyle.lineSpacing;}}
+            else GuiText.draw(context.graphics,font,text.getVisualOrderText(),x/scale,y/scale,textStyle.color,textStyle.shadow);
         }finally{context.graphics.pose().popPose();context.disableScissor();}
     }
 }

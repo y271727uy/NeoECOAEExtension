@@ -92,7 +92,7 @@ public final class ECOStorageListingCache {
     }
 
     private void change(AEKey key, long amount) {
-        if (amount <= 0) { cached.remove(key); removed = true; }
+        if (amount <= 0) { cached.set(key, 0); removed = true; }
         else cached.set(key, amount);
     }
 

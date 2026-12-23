@@ -3,7 +3,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "tag": "forge:ingots/aluminum_alloy"
+      "tag": "c:aluminum_alloy_ingots"
     },
     {
       "item": "neoecoae:energized_fluix_crystal"

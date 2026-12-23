@@ -31,7 +31,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import appeng.api.inventories.InternalInventory;
 import org.jetbrains.annotations.Nullable;
 
 /** The existing JSON loader owns the host's geometry and element tree. */
@@ -74,7 +74,7 @@ public final class StorageHostUI {
         Supplier<String> totalUsedBytesText, Supplier<List<CellEntry>> cellEntries, List<StorageTypeLine> storageTypes,
         BooleanSupplier infiniteStorage, BooleanSupplier migratingToInfinite,
         BooleanSupplier canExtractInfiniteComponents, Supplier<String> domainId, IntSupplier missingMembers,
-        IItemHandlerModifiable infiniteComponentInventory, @Nullable Player player, CellExtractor cellExtractor,
+        InternalInventory infiniteComponentInventory, @Nullable Player player, CellExtractor cellExtractor,
         CellInserter cellInserter, Supplier<ItemStack> hostItem, CellActions cellActions,
         IntSupplier migrationProgressPercent, Supplier<Component> migrationBlockedReason) {
         public Config(Supplier<Component> title, IntSupplier tier, BooleanSupplier formed,
@@ -82,7 +82,7 @@ public final class StorageHostUI {
             Supplier<String> totalUsedBytesText, Supplier<List<CellEntry>> cellEntries, List<StorageTypeLine> storageTypes,
             BooleanSupplier infiniteStorage, BooleanSupplier migratingToInfinite,
             BooleanSupplier canExtractInfiniteComponents, Supplier<String> domainId, IntSupplier missingMembers,
-            IItemHandlerModifiable infiniteComponentInventory, @Nullable Player player, CellExtractor cellExtractor,
+            InternalInventory infiniteComponentInventory, @Nullable Player player, CellExtractor cellExtractor,
             CellInserter cellInserter, Supplier<ItemStack> hostItem, CellActions cellActions) {
             this(title, tier, formed, storedEnergy, maxEnergy, energyConsumePerTick, totalUsedBytesText, cellEntries,
                 storageTypes, infiniteStorage, migratingToInfinite, canExtractInfiniteComponents, domainId,
@@ -95,7 +95,7 @@ public final class StorageHostUI {
             Supplier<String> totalUsedBytesText, Supplier<List<CellEntry>> cellEntries, List<StorageTypeLine> storageTypes,
             BooleanSupplier infiniteStorage, BooleanSupplier migratingToInfinite,
             BooleanSupplier canExtractInfiniteComponents, Supplier<String> domainId, IntSupplier missingMembers,
-            IItemHandlerModifiable infiniteComponentInventory, @Nullable Player player, CellExtractor cellExtractor,
+            InternalInventory infiniteComponentInventory, @Nullable Player player, CellExtractor cellExtractor,
             CellInserter cellInserter, Supplier<ItemStack> hostItem) {
             this(title, tier, formed, storedEnergy, maxEnergy, energyConsumePerTick, totalUsedBytesText, cellEntries,
                 storageTypes, infiniteStorage, migratingToInfinite, canExtractInfiniteComponents, domainId,
@@ -108,7 +108,7 @@ public final class StorageHostUI {
             Supplier<String> totalUsedBytesText, Supplier<List<CellEntry>> cellEntries, List<StorageTypeLine> storageTypes,
             BooleanSupplier infiniteStorage, BooleanSupplier migratingToInfinite,
             BooleanSupplier canExtractInfiniteComponents, Supplier<String> domainId, IntSupplier missingMembers,
-            IItemHandlerModifiable infiniteComponentInventory, @Nullable Player player, CellExtractor cellExtractor,
+            InternalInventory infiniteComponentInventory, @Nullable Player player, CellExtractor cellExtractor,
             CellInserter cellInserter) {
             this(title, tier, formed, storedEnergy, maxEnergy, energyConsumePerTick, totalUsedBytesText, cellEntries,
                 storageTypes, infiniteStorage, migratingToInfinite, canExtractInfiniteComponents, domainId,
@@ -121,7 +121,7 @@ public final class StorageHostUI {
             Supplier<String> totalUsedBytesText, Supplier<List<CellEntry>> cellEntries, List<StorageTypeLine> storageTypes,
             BooleanSupplier infiniteStorage, BooleanSupplier migratingToInfinite,
             BooleanSupplier canExtractInfiniteComponents, Supplier<String> domainId, IntSupplier missingMembers,
-            IItemHandlerModifiable infiniteComponentInventory, @Nullable Player player, CellExtractor cellExtractor) {
+            InternalInventory infiniteComponentInventory, @Nullable Player player, CellExtractor cellExtractor) {
             this(title, tier, formed, storedEnergy, maxEnergy, energyConsumePerTick, totalUsedBytesText, cellEntries,
                 storageTypes, infiniteStorage, migratingToInfinite, canExtractInfiniteComponents, domainId,
                 missingMembers, infiniteComponentInventory, player, cellExtractor, (position, expected) -> false,
@@ -133,7 +133,7 @@ public final class StorageHostUI {
             Supplier<String> totalUsedBytesText, Supplier<List<CellEntry>> cellEntries, List<StorageTypeLine> storageTypes,
             BooleanSupplier infiniteStorage, BooleanSupplier migratingToInfinite,
             BooleanSupplier canExtractInfiniteComponents, Supplier<String> domainId, IntSupplier missingMembers,
-            IItemHandlerModifiable infiniteComponentInventory) {
+            InternalInventory infiniteComponentInventory) {
             this(title, tier, formed, storedEnergy, maxEnergy, energyConsumePerTick, totalUsedBytesText, cellEntries,
                 storageTypes, infiniteStorage, migratingToInfinite, canExtractInfiniteComponents, domainId,
                 missingMembers, infiniteComponentInventory, null, (position, expected, shift) -> false,

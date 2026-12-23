@@ -52,9 +52,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.INBTSerializable;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import io.github.fabricators_of_create.porting_lib.event.common.ItemCraftedCallback;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnknownNullability;
 import org.slf4j.Logger;
@@ -65,7 +63,7 @@ import cn.dancingsnow.neoecoae.grid.crafting.execution.worker.lifecycle.ECOCraft
 import cn.dancingsnow.neoecoae.grid.crafting.execution.worker.chunk.ECOCraftingThreadOutputDiagnostics;
 import cn.dancingsnow.neoecoae.grid.crafting.execution.worker.ledger.ECOExactVirtualLedger;
 
-public class ECOCraftingThread implements INBTSerializable<CompoundTag> {
+public class ECOCraftingThread {
     private static final int CURRENT_NBT_VERSION = 4;
     private static final Logger LOGGER = LoggerFactory.getLogger(NeoECOAE.MOD_ID);
     public static final int MAX_PROGRESS = 100;
@@ -1175,9 +1173,9 @@ public class ECOCraftingThread implements INBTSerializable<CompoundTag> {
 
     private void postCraftingEventSafely(ItemStack craftedOutput) {
         try {
-            MinecraftForge.EVENT_BUS.post(new PlayerEvent.ItemCraftedEvent(
+            ItemCraftedCallback.EVENT.invoker().onCraft(
                 NEFakePlayer.getFakePlayer((ServerLevel) worker.getLevel()), craftedOutput, craftingInv
-            ));
+            );
         } catch (RuntimeException e) {
             if (NEConfig.ecoDispatchWatchdogDebug) LOGGER.warn("ECO crafting post-crafting event failed: worker={}", worker.getBlockPos(), e);
         }
@@ -1231,7 +1229,6 @@ public class ECOCraftingThread implements INBTSerializable<CompoundTag> {
         worker.setChanged();
     }
 
-    @Override
     public @UnknownNullability CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
         boolean batchGenericWork =
@@ -1318,7 +1315,6 @@ public class ECOCraftingThread implements INBTSerializable<CompoundTag> {
         }
     }
 
-    @Override
     public void deserializeNBT(CompoundTag nbt) {
         clearVirtualCraftingDiagnostic();
         worker.markDisplayDirty();

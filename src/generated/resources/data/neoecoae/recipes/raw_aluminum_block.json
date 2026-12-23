@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "A": {
-      "tag": "forge:raw_materials/aluminum"
+      "tag": "c:raw_aluminum_ores"
     }
   },
   "pattern": [

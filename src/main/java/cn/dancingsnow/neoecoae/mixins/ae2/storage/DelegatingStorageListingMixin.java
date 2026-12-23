@@ -10,7 +10,7 @@ import java.util.function.ObjLongConsumer;
 import org.spongepowered.asm.mixin.Mixin;
 
 /** Only AE2's exact transparent class is eligible; unknown overriding subclasses stay unversioned. */
-@Mixin(value = DelegatingMEInventory.class, remap = false)
+@Mixin(value = DelegatingMEInventory.class)
 public abstract class DelegatingStorageListingMixin implements StorageListingDelta {
     private MEStorage neoecoae$lastDelegate;
     private Object neoecoae$lastDelegateIdentity;

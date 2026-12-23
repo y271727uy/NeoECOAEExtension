@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /** JEI 15 has a category-wide size API, but its individual layout rectangles can differ. */
 @Pseudo
-@Mixin(targets = "mezz.jei.library.gui.recipes.RecipeLayout", remap = false)
+@Mixin(targets = "mezz.jei.library.gui.recipes.RecipeLayout")
 public abstract class RecipeLayoutMixin {
     @WrapOperation(method = "<init>", at = @At(value = "INVOKE",
         target = "Lmezz/jei/api/recipe/category/IRecipeCategory;getHeight()I"))

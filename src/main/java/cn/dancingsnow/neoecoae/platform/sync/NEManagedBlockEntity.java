@@ -36,7 +36,7 @@ public interface NEManagedBlockEntity extends IEnhancedManaged, IAutoPersistBloc
         var level = self.getLevel();
         if (level != null && level.isClientSide() && !self.isRemoved()
                 && level.getBlockEntity(self.getBlockPos()) == self) {
-            self.requestModelDataUpdate();
+
             var state = self.getBlockState();
             level.sendBlockUpdated(self.getBlockPos(), state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         }

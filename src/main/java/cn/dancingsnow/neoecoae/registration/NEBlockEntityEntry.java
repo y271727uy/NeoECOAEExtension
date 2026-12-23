@@ -10,9 +10,7 @@ import com.tterrag.registrate.util.entry.BlockEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import cn.dancingsnow.neoecoae.platform.ForgeBlockCapabilities;
-import net.minecraftforge.registries.RegistryObject;
+import com.tterrag.registrate.fabric.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 
 public class NEBlockEntityEntry<T extends NEBlockEntity<?, T>> extends BlockEntityEntry<T> {
@@ -35,7 +33,8 @@ public class NEBlockEntityEntry<T extends NEBlockEntity<?, T>> extends BlockEnti
         this.serverTicker = serverTicker;
     }
 
-    public void onCommonSetup(FMLCommonSetupEvent event) {
+    /** Links the registered type to its block, once both exist. */
+    public void link() {
         //noinspection unchecked
         blockEntry.get().setBlockEntity(
             (Class<T>) get().create(BlockPos.ZERO, blockEntry.get().defaultBlockState()).getClass(),
@@ -48,10 +47,6 @@ public class NEBlockEntityEntry<T extends NEBlockEntity<?, T>> extends BlockEnti
             get(),
             blockEntry.asItem()
         );
-        ForgeBlockCapabilities.register(
-            appeng.capabilities.Capabilities.IN_WORLD_GRID_NODE_HOST,
-            get(),
-            (o, unused) -> (IInWorldGridNodeHost) o
-        );
+        IInWorldGridNodeHost.LOOKUP.registerForBlockEntity((host, unused) -> host, get());
     }
 }

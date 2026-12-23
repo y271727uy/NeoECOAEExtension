@@ -449,8 +449,12 @@ public final class ECOCraftConfirmScreen extends AEBaseScreen<CraftConfirmMenu> 
         }
     }
 
+    public int getImageWidth() { return imageWidth; }
+    public int getImageHeight() { return imageHeight; }
+
     private void drawReportCard(GuiGraphics graphics, int mouseX, int mouseY, ModularUITooltipComponent card) {
-        graphics.renderComponentTooltipFromElements(font, List.of(Either.right(card)), mouseX, mouseY, ItemStack.EMPTY);
+        graphics.renderTooltipInternal(font, List.of(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(card)),
+            mouseX, mouseY, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE);
     }
 
     private void drawOptimizationIndicator(GuiGraphics graphics) {
@@ -636,16 +640,12 @@ public final class ECOCraftConfirmScreen extends AEBaseScreen<CraftConfirmMenu> 
             return;
         }
         ECONetwork.sendToServer(new ECOForceCraftStartFlagC2SPacket(menu.containerId, forceStart,
-            (Object) menu instanceof ECOCraftConfirmMenuMode mode && !mode.neoecoae$isThunderboltGraph()
+            (Object) menu instanceof ECOCraftConfirmMenuMode mode
                 ? mode.neoecoae$getDisplayedPlanRevision() : -1L));
     }
 
     private void openGraph() {
         if (!((Object) menu instanceof ECOCraftConfirmMenuMode mode)) return;
-        if (mode.neoecoae$isThunderboltGraph()) {
-            ECOCraftingGraphClient.openThunderboltGraph(this, menu);
-            return;
-        }
         if (!mode.neoecoae$diagnosticsReady() || !mode.neoecoae$graphReady()) return;
         CraftingGraphSnapshot snapshot = mode.neoecoae$getCraftingGraphSnapshot();
         if (snapshot.rootNodeId() < 0 && snapshot.cycleGroups().isEmpty()) return;

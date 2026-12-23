@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Synchronizes the terminal's runtime ME network id so client crafting pins stay isolated per network. */
-@Mixin(value = MEStorageMenu.class, remap = false)
+@Mixin(value = MEStorageMenu.class)
 public abstract class MEStorageMenuNetworkMixin extends AEBaseMenu implements ECONetworkIdHost {
     @Unique
     @GuiSync(12020)
@@ -39,7 +39,7 @@ public abstract class MEStorageMenuNetworkMixin extends AEBaseMenu implements EC
         neoecoae$updateNetworkId(host instanceof IActionHost actionHost ? actionHost.getActionableNode() : null);
     }
 
-    @Inject(method = {"broadcastChanges()V", "m_38946_()V"}, at = @At("HEAD"))
+    @Inject(method = {"broadcastChanges()V"}, at = @At("HEAD"))
     private void neoecoae$syncNetworkId(CallbackInfo ci) {
         neoecoae$updateNetworkId(((MEStorageMenu) (Object) this).getNetworkNode());
     }

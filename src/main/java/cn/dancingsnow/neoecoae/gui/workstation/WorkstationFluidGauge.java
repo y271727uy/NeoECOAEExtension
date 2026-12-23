@@ -9,18 +9,18 @@ import cn.dancingsnow.neoecoae.platform.ui.runtime.gui.ui.rendering.GUIContext;
 import java.util.ArrayList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.fluids.capability.IFluidHandler;
+import com.lowdragmc.lowdraglib.side.fluid.IFluidTransfer;
 
 /** Tank contents stay inside the frame; ticks are rendered over the fluid and hover highlight. */
 final class WorkstationFluidGauge extends FluidSlot {
     private final int firstTick;
     private String tooltipRole;
 
-    WorkstationFluidGauge(IFluidHandler fluids, int tank, boolean allowFill, boolean allowDrain) {
+    WorkstationFluidGauge(IFluidTransfer fluids, int tank, boolean allowFill, boolean allowDrain) {
         this(fluids, tank, allowFill, allowDrain, 6);
     }
 
-    WorkstationFluidGauge(IFluidHandler fluids, int tank, boolean allowFill, boolean allowDrain, int firstTick) {
+    WorkstationFluidGauge(IFluidTransfer fluids, int tank, boolean allowFill, boolean allowDrain, int firstTick) {
         this.firstTick = firstTick;
         bind(fluids, tank);
         // The full-size amount label is decorative; hover belongs to the tank itself.

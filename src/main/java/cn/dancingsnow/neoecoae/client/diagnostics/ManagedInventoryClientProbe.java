@@ -188,7 +188,11 @@ final class ManagedInventoryClientProbe {
                 client.getSingleplayerServer().execute(() -> {
                     try {
                         var player = client.getSingleplayerServer().getPlayerList().getPlayer(playerId);
-                        require(player.getInventory().getItem(22).isEmpty(), "pickup packet did not reach the server");
+                        require(player.getInventory().getItem(22).isEmpty(), "pickup packet did not reach the server: menu="
+                            + player.containerMenu.getClass().getSimpleName() + "#" + player.containerMenu.containerId
+                            + ", client=#" + client.player.containerMenu.containerId + ", carried=" + player.containerMenu.getCarried()
+                            + ", slot=" + player.getInventory().getItem(22) + ", latency=" + player.latency
+                            + ", tick=" + client.getSingleplayerServer().getTickCount());
                         require(ItemStack.matches(playerInventoryMarker(22), player.containerMenu.getCarried()),
                             "server pickup lost the count or NBT");
                         serverVerified = true;

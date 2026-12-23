@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.SlotItemHandler;
+import cn.dancingsnow.neoecoae.platform.ui.runtime.gui.slot.ItemHandlerSlot;
 
 /** Opt-in quick move for retained menus whose item widgets all represent real inventory slots. */
 public final class RealSlotQuickMove {
@@ -67,8 +67,8 @@ public final class RealSlotQuickMove {
             for (ItemSlot element : destinations) {
                 Slot destination = element.getMenuSlot();
                 if ((pass == 0) != destination.hasItem() || !destination.mayPlace(remainder)) continue;
-                if (element.getSlot() instanceof SlotItemHandler handlerSlot) {
-                    remainder = handlerSlot.getItemHandler().insertItem(handlerSlot.getContainerSlot(), remainder, false);
+                if (element.getSlot() instanceof ItemHandlerSlot handlerSlot) {
+                    remainder = handlerSlot.getInventory().insertItem(handlerSlot.getContainerSlot(), remainder, false);
                 } else if (destination.getItem().getCount() < destination.getMaxStackSize(remainder)) {
                     remainder = destination.safeInsert(remainder);
                 }

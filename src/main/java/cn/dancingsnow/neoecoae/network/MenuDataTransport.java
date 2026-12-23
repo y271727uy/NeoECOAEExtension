@@ -12,10 +12,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.server.ServerLifecycleHooks;
-import cn.dancingsnow.neoecoae.network.ECONetwork;
+import net.minecraft.server.MinecraftServer;
 
 /** Main-thread, menu-scoped transport. All bulk channels share one player's tick budget. */
 public final class MenuDataTransport {
@@ -69,13 +66,13 @@ public final class MenuDataTransport {
         }
     }
 
-    public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    /** End of the server tick. */
+    public static void tick(MinecraftServer server) {
         var it = OUTGOING.entrySet().iterator();
         while (it.hasNext()) {
             var entry = it.next();
             var player = entry.getKey();
-            if (player.getServer() != ServerLifecycleHooks.getCurrentServer()) continue;
+            if (player.getServer() != server) continue;
             var queue = entry.getValue();
             queue.removeIf(t -> player.hasDisconnected() || t.menu != player.containerMenu);
             int budget = TICK_BYTES;
@@ -137,7 +134,7 @@ public final class MenuDataTransport {
             .append(", players queued=").append(OUTGOING.size()).toString();
     }
 
-    public static void stopped(ServerStoppedEvent event) {
+    public static void stopped(MinecraftServer server) {
         OUTGOING.clear();
         INCOMING.clear();
         CraftingReportStream.clear();

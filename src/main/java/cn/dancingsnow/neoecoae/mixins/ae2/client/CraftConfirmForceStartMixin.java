@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Source order=500 sends the combined force intent before normal addon start handlers. */
-@Mixin(value = CraftConfirmScreen.class, priority = 1500, remap = false)
+@Mixin(value = CraftConfirmScreen.class, priority = 1500)
 public abstract class CraftConfirmForceStartMixin {
     @Inject(method = "start", at = @At("HEAD"), cancellable = true)
     private void neoecoae$startEarly(CallbackInfo callback) {

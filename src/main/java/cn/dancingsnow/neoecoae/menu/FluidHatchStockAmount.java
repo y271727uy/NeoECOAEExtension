@@ -10,6 +10,8 @@ import appeng.helpers.externalstorage.GenericStackInv;
 import appeng.menu.implementations.SetStockAmountMenu;
 import appeng.menu.locator.MenuLocators;
 import cn.dancingsnow.neoecoae.blocks.entity.crafting.ECOFluidInputHatchBlockEntity;
+import cn.dancingsnow.neoecoae.platform.nbt.NEStacks;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import java.util.Objects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -64,8 +66,8 @@ public final class FluidHatchStockAmount {
                 Objects.checkIndex(slot, size());
                 if (stack != null && (!(stack.what() instanceof AEFluidKey) || stack.amount() < 0)) return;
                 boolean clear = stack == null || stack.amount() == 0;
-                host.setMarkedFluid(clear ? net.minecraftforge.fluids.FluidStack.EMPTY
-                    : ((AEFluidKey) stack.what()).toStack(1));
+                host.setMarkedFluid(clear ? FluidStack.EMPTY
+                    : NEStacks.fluid((AEFluidKey) stack.what(), 1));
                 host.setTargetAmount(clear ? 0 : stack.amount());
             }
         };

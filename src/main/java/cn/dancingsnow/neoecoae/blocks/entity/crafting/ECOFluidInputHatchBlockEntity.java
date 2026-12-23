@@ -14,13 +14,16 @@ import net.minecraft.server.level.ServerPlayer;
 import cn.dancingsnow.neoecoae.gui.common.FluidInputHatchUI;
 import cn.dancingsnow.neoecoae.all.NEItems;
 import cn.dancingsnow.neoecoae.multiblock.cluster.NECraftingCluster;
-import cn.dancingsnow.neoecoae.util.LongFluidTank;
+import cn.dancingsnow.neoecoae.util.AdjacentFluidStorages;
+import cn.dancingsnow.neoecoae.util.NEFluidTank;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.minecraft.server.level.ServerLevel;
 import cn.dancingsnow.neoecoae.integration.ae2.keyreuse.ECOKeyFactory;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.IUpgradeableObject;
 import appeng.api.upgrades.UpgradeInventories;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import net.minecraft.world.item.ItemStack;
 import java.util.List;
 import cn.dancingsnow.neoecoae.platform.ui.NEBlockEntityUI;
@@ -32,29 +35,21 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
+
 
 public class ECOFluidInputHatchBlockEntity extends cn.dancingsnow.neoecoae.blocks.entity.NEBlockEntity<cn.dancingsnow.neoecoae.multiblock.cluster.NECraftingCluster, ECOFluidInputHatchBlockEntity> implements NEBlockEntityUI, IUpgradeableObject, InterfaceLogicHost {
 
-    // Retain the public FluidTank descriptor for existing 1.20.1 addons.
-    public FluidTank tank = new LongFluidTank() {
+    private static final long DEFAULT_TARGET = 16 * FluidConstants.BUCKET;
+
+    public final NEFluidTank tank = new NEFluidTank(NECraftingCluster.fluidHatchCapacity(null)) {
         @Override
-        public int getCapacity() {
-            return upgrades != null && hasNetworkPullCard()
-                ? Integer.MAX_VALUE : super.getCapacity();
+        public long getCapacity() {
+            return upgrades != null && hasNetworkPullCard() ? Long.MAX_VALUE : super.getCapacity();
         }
 
+        // The inherited version ignores the overridden capacity.
         @Override
-        public int getTankCapacity(int index) { return getCapacity(); }
-
-        @Override
-        public int getSpace() {
-            return upgrades != null && hasNetworkPullCard() ? super.getSpace()
-                : (int) Math.max(0, getCapacity() - getStoredAmount());
-        }
+        public long getSpace() { return Math.max(0, getCapacity() - getFluidAmount()); }
 
         @Override
         protected void onContentsChanged() {
@@ -65,13 +60,13 @@ public class ECOFluidInputHatchBlockEntity extends cn.dancingsnow.neoecoae.block
 
     private final IUpgradeInventory upgrades;
     private FluidStack markedFluid = FluidStack.EMPTY;
-    private long targetAmount = 16_000;
+    /** Droplets. */
+    private long targetAmount = DEFAULT_TARGET;
     private GenericStackInv stockAmountConfig;
     private final IConfigManager stockMenuConfigManager = new ConfigManager(this::saveChanges);
 
     public ECOFluidInputHatchBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState, cn.dancingsnow.neoecoae.multiblock.calculator.NECraftingClusterCalculator::new);
-        tank.setCapacity(NECraftingCluster.fluidHatchCapacity(null));
         upgrades = UpgradeInventories.forMachine(blockState.getBlock(), 1, this::saveChanges);
     }
 
@@ -82,10 +77,10 @@ public class ECOFluidInputHatchBlockEntity extends cn.dancingsnow.neoecoae.block
     }
 
     /** Stable addon handler view, matching the 1.21.1 accessor. */
-    public FluidTank getFluidTankHandler() { return tank; }
+    public NEFluidTank getFluidTankHandler() { return tank; }
 
-    /** Exact amount in mB; the Forge handler view saturates at Integer.MAX_VALUE. */
-    public long getStoredFluidAmount() { return ((LongFluidTank) tank).getStoredAmount(); }
+    /** Droplets. */
+    public long getStoredFluidAmount() { return tank.getFluidAmount(); }
 
     @Override
     public IUpgradeInventory getUpgrades() { return upgrades; }
@@ -149,15 +144,14 @@ public class ECOFluidInputHatchBlockEntity extends cn.dancingsnow.neoecoae.block
         tank.setFluid(FluidStack.EMPTY);
     }
 
-    private final cn.dancingsnow.neoecoae.util.AdjacentFluidHandlers adjacentFluidHandlers =
-        new cn.dancingsnow.neoecoae.util.AdjacentFluidHandlers();
+    private final AdjacentFluidStorages neighbours = new AdjacentFluidStorages();
 
     public void tick(Level level, BlockPos pos, BlockState state) {
-        if (level.isClientSide) return;
+        if (!(level instanceof ServerLevel serverLevel)) return;
         if (hasNetworkPullCard()) {
             if (level.getGameTime() % 20 == 0 && getMainNode().isActive()) {
                 var grid = getMainNode().getGrid();
-                if (grid != null) FluidHatchNetworkPull.sync((LongFluidTank) tank,
+                if (grid != null) FluidHatchNetworkPull.sync(tank,
                     markedFluid.isEmpty() ? null : ECOKeyFactory.fluid(markedFluid), targetAmount,
                     grid.getStorageService().getInventory(), grid.getEnergyService(), IActionSource.ofMachine(this));
             }
@@ -165,12 +159,7 @@ public class ECOFluidInputHatchBlockEntity extends cn.dancingsnow.neoecoae.block
         }
         if (tank.getFluidAmount() >= tank.getCapacity()) return;
         for (Direction face : Direction.values()) {
-            IFluidHandler sourceHandler = adjacentFluidHandlers.get(level, pos, face);
-            if (sourceHandler != null) {
-                if (!FluidUtil.tryFluidTransfer(tank, sourceHandler, tank.getCapacity(), true).isEmpty()) {
-                    return;
-                }
-            }
+            if (neighbours.pull(serverLevel, pos, face, tank)) return;
         }
     }
 
@@ -194,6 +183,6 @@ public class ECOFluidInputHatchBlockEntity extends cn.dancingsnow.neoecoae.block
         upgrades.readFromNBT(data, "upgrades");
         markedFluid = FluidStack.loadFluidStackFromNBT(data.getCompound("markedFluid"));
         if (!markedFluid.isEmpty()) markedFluid.setAmount(1);
-        targetAmount = data.contains("targetAmount") ? Math.max(0, data.getLong("targetAmount")) : 16_000;
+        targetAmount = data.contains("targetAmount") ? Math.max(0, data.getLong("targetAmount")) : DEFAULT_TARGET;
     }
 }

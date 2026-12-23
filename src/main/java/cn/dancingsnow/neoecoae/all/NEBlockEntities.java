@@ -1,5 +1,6 @@
 package cn.dancingsnow.neoecoae.all;
 
+import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.blockentity.AEBaseBlockEntity;
 import cn.dancingsnow.neoecoae.api.ECOTier;
 import cn.dancingsnow.neoecoae.api.IECOTier;
@@ -60,8 +61,7 @@ public class NEBlockEntities {
             NEBlocks.CRAFTING_HIGH_ENERGY_NETWORK_SWITCH.get().setBlockEntity(ECOCraftingNetworkSwitchBlockEntity.class, type, null, null);
             AEBaseBlockEntity.registerBlockEntityItem(type, NEBlocks.CRAFTING_NETWORK_SWITCH.asItem());
             AEBaseBlockEntity.registerBlockEntityItem(type, NEBlocks.CRAFTING_HIGH_ENERGY_NETWORK_SWITCH.asItem());
-            cn.dancingsnow.neoecoae.platform.ForgeBlockCapabilities.register(
-                appeng.capabilities.Capabilities.IN_WORLD_GRID_NODE_HOST, type, (be, side) -> be);
+            IInWorldGridNodeHost.LOOKUP.registerForBlockEntity((be, unused) -> be, type);
         })
         .register();
 
@@ -74,8 +74,7 @@ public class NEBlockEntities {
             NEBlocks.COMPUTATION_HIGH_ENERGY_NETWORK_SWITCH.get().setBlockEntity(ECOComputationNetworkSwitchBlockEntity.class, type, null, null);
             AEBaseBlockEntity.registerBlockEntityItem(type, NEBlocks.COMPUTATION_NETWORK_SWITCH.asItem());
             AEBaseBlockEntity.registerBlockEntityItem(type, NEBlocks.COMPUTATION_HIGH_ENERGY_NETWORK_SWITCH.asItem());
-            cn.dancingsnow.neoecoae.platform.ForgeBlockCapabilities.register(
-                appeng.capabilities.Capabilities.IN_WORLD_GRID_NODE_HOST, type, (be, side) -> be);
+            IInWorldGridNodeHost.LOOKUP.registerForBlockEntity((be, unused) -> be, type);
         })
         .register();
 

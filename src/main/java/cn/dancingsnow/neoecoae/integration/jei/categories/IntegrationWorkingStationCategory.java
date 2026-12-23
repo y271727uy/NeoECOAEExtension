@@ -13,7 +13,8 @@ import mezz.jei.api.gui.drawable.IDrawableAnimated;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.forge.ForgeTypes;
+import cn.dancingsnow.neoecoae.integration.jei.JeiFluids;
+import mezz.jei.api.fabric.constants.FabricTypes;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
@@ -25,7 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import cn.dancingsnow.neoecoae.platform.recipe.SizedIngredient;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import cn.dancingsnow.neoecoae.platform.recipe.SizedFluidIngredient;
 
 import java.util.Arrays;
@@ -91,8 +92,8 @@ public class IntegrationWorkingStationCategory implements IRecipeCategory<Integr
         SizedFluidIngredient inputFluid = recipe.inputFluid();
         if (!inputFluid.ingredient().isEmpty()) {
             builder.addInputSlot(5, 9)
-                .addIngredients(ForgeTypes.FLUID_STACK, Arrays.asList(inputFluid.getFluids()))
-                .setFluidRenderer(16000, false, 16, 58);
+                .addIngredients(FabricTypes.FLUID_STACK, JeiFluids.of(inputFluid.getFluids()))
+                .setFluidRenderer(JeiFluids.TANK, false, 16, 58);
         }
 
         // input items
@@ -120,7 +121,7 @@ public class IntegrationWorkingStationCategory implements IRecipeCategory<Integr
         if (!fluidOutput.isEmpty()) {
             builder.addOutputSlot(147, 9)
                 .addFluidStack(fluidOutput.getFluid(), fluidOutput.getAmount())
-                .setFluidRenderer(16000, false, 16, 58);
+                .setFluidRenderer(JeiFluids.TANK, false, 16, 58);
         }
     }
 

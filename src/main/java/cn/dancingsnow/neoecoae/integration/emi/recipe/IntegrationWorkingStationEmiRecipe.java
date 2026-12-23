@@ -18,7 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import cn.dancingsnow.neoecoae.platform.recipe.SizedIngredient;
-import net.minecraftforge.fluids.FluidStack;
+import io.github.fabricators_of_create.porting_lib.fluids.FluidStack;
 import cn.dancingsnow.neoecoae.platform.recipe.SizedFluidIngredient;
 
 import java.util.List;
@@ -122,7 +122,7 @@ public class IntegrationWorkingStationEmiRecipe extends BasicEmiRecipe {
         // input fluid
         SizedFluidIngredient inputFluid = recipe.inputFluid();
         if (!inputFluid.ingredient().isEmpty()) {
-            widgets.addTank(NeoECOAEEmiPlugin.of(inputFluid), 4, 8, 18, 60, 16000).drawBack(false);
+            widgets.addTank(NeoECOAEEmiPlugin.of(inputFluid), 4, 8, 18, 60, (int) (16 * net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants.BUCKET)).drawBack(false);
         }
 
         // input items
@@ -146,7 +146,7 @@ public class IntegrationWorkingStationEmiRecipe extends BasicEmiRecipe {
         // output fluid
         FluidStack fluidOutput = recipe.fluidOutput();
         if (!fluidOutput.isEmpty()) {
-            widgets.addTank(EmiStack.of(fluidOutput.getFluid(), fluidOutput.getAmount()), 146, 8, 18, 60, 16000).recipeContext(this).drawBack(false);
+            widgets.addTank(EmiStack.of(fluidOutput.getFluid(), fluidOutput.getAmount()), 146, 8, 18, 60, (int) (16 * net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants.BUCKET)).recipeContext(this).drawBack(false);
         }
     }
 

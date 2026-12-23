@@ -2,6 +2,7 @@ package cn.dancingsnow.neoecoae.dev;
 
 
 import appeng.api.networking.GridServices;
+import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.storage.StorageCells;
 import appeng.api.storage.cells.ICellHandler;
 import appeng.api.storage.cells.ISaveProvider;
@@ -35,11 +36,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
+import com.mojang.brigadier.CommandDispatcher;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 
 import java.util.List;
 
@@ -55,7 +54,7 @@ public final class DevResourceGenerator {
         .initialProperties(() -> Blocks.IRON_BLOCK)
         .lang("Dev Random Resource Generator / Cell")
         .item((block, properties) -> new GeneratorItem(block, properties.stacksTo(1)))
-        .tab(NECreativeTabs.ECO.getKey())
+        .tab(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.CREATIVE_MODE_TAB, NECreativeTabs.ECO.getId()))
         .build()
         .register();
     private static final BlockEntityEntry<GeneratorBlockEntity> ENTITY = REGISTRATE
@@ -64,23 +63,26 @@ public final class DevResourceGenerator {
         .onRegister(type -> {
             BLOCK.get().setBlockEntity(GeneratorBlockEntity.class, type, null, null);
             AEBaseBlockEntity.registerBlockEntityItem(type, BLOCK.asItem());
-            cn.dancingsnow.neoecoae.platform.ForgeBlockCapabilities.register(
-                appeng.capabilities.Capabilities.IN_WORLD_GRID_NODE_HOST, type, (be, side) -> be);
+            IInWorldGridNodeHost.LOOKUP.registerForBlockEntity((be, unused) -> be, type);
         })
         .register();
 
     private DevResourceGenerator() {}
 
-    public static void register(IEventBus bus) {
+    /** Declares the entries; they are registered together with the rest of the mod. */
+    public static void declare() {}
+
+    /** Call after registration. */
+    public static void initialize() {
         GridServices.register(GeneratorGridService.class, GeneratorGridService.class);
-        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> StorageCells.addCellHandler(new ICellHandler() {
+        StorageCells.addCellHandler(new ICellHandler() {
             @Override public boolean isCell(ItemStack stack) { return stack.is(BLOCK.asItem()); }
             @Override public StorageCell getCellInventory(ItemStack stack, ISaveProvider host) {
                 return isCell(stack) ? new GeneratorGridService.GeneratorCell(stack) : null;
             }
-        })));
-        MinecraftForge.EVENT_BUS.addListener(DevResourceGenerator::commands);
-        MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> GeneratorPool.clear());
+        });
+        CommandRegistrationCallback.EVENT.register((dispatcher, registries, selection) -> commands(dispatcher));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> GeneratorPool.clear());
     }
 
     static CompoundTag readItem(ItemStack stack) {
@@ -91,8 +93,8 @@ public final class DevResourceGenerator {
         stack.getOrCreateTag().put(DATA, state);
     }
 
-    private static void commands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(literal("neodev").requires(source -> source.hasPermission(2))
+    private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(literal("neodev").requires(source -> source.hasPermission(2))
             .then(literal("give").executes(context -> {
                 context.getSource().getPlayerOrException().getInventory().placeItemBackInInventory(BLOCK.asStack());
                 return 1;

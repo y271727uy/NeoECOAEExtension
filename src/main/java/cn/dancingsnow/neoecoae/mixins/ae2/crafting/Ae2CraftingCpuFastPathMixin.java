@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 // Addons overwrite executeCrafting above the default priority. Keep the INVOKE wrapper
 // above that overwrite so job ownership also reaches its retained pushPattern call.
-@Mixin(value = CraftingCpuLogic.class, remap = false, priority = 1200)
+@Mixin(value = CraftingCpuLogic.class, priority = 1200)
 public abstract class Ae2CraftingCpuFastPathMixin {
     @Unique private static final org.slf4j.Logger NEOECOAE_BATCH_LOG = org.slf4j.LoggerFactory.getLogger("neoecoae");
     @Shadow @Final private ListCraftingInventory inventory;
@@ -72,7 +72,7 @@ public abstract class Ae2CraftingCpuFastPathMixin {
     }
 
     @ModifyExpressionValue(method = "trySubmitJob", at = @At(value = "INVOKE",
-        target = "Ljava/util/UUID;randomUUID()Ljava/util/UUID;"), remap = false, require = 0)
+        target = "Ljava/util/UUID;randomUUID()Ljava/util/UUID;"), require = 0)
     private UUID neoecoae$trackNewJob(UUID jobId) {
         ECOCraftingJobLifecycle.startNewJob(cluster.getLevel(), jobId);
         return jobId;

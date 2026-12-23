@@ -2,7 +2,7 @@ package cn.dancingsnow.neoecoae.client.gui.crafting;
 
 import cn.dancingsnow.neoecoae.platform.JdkCompat;
 
-import cn.dancingsnow.neoecoae.NeoECOAE;
+
 import cn.dancingsnow.neoecoae.client.gui.widget.PatternItemSlotClient;
 import cn.dancingsnow.neoecoae.gui.crafting.CraftingInterfaceUI;
 import cn.dancingsnow.neoecoae.gui.widget.PatternItemSlot;
@@ -18,15 +18,14 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.client.event.ScreenEvent;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import org.lwjgl.glfw.GLFW;
 
 /** Bridges the shared crafting-interface UI tree to native Minecraft widgets for text-input focus/IME support. */
-@EventBusSubscriber(modid = NeoECOAE.MOD_ID, value = Dist.CLIENT)
+
 public final class CraftingInterfaceClientUI {
     private static final int TOOL_BUTTON_SIZE = 16;
     private static final int SEARCH_QUERY_MAX_LENGTH = 128;
@@ -36,18 +35,27 @@ public final class CraftingInterfaceClientUI {
     private CraftingInterfaceClientUI() {
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (event.getScreen() instanceof AbstractContainerScreen<?> container
-                && container.getMenu() instanceof ModularUIContainer holder) {
-            attachNativeSearchFields(event, ModularUI.from(holder));
-        }
+    /** Typed characters have no screen event; {@code RetainedUIGuiContainer} forwards them. */
+    public static void register() {
+        ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> {
+            if (!(screen instanceof AbstractContainerScreen<?> container)
+                    || !(container.getMenu() instanceof ModularUIContainer holder)) return;
+            ScreenEvents.beforeRender(screen).register((rendered, graphics, mouseX, mouseY, delta) -> beforeRender(rendered));
+            ScreenEvents.afterRender(screen).register((rendered, graphics, mouseX, mouseY, delta) ->
+                afterRender(rendered, graphics, mouseX, mouseY));
+            ScreenKeyboardEvents.allowKeyPress(screen).register((pressed, key, scanCode, modifiers) ->
+                !handleSearchKeyPressed(pressed, key, scanCode, modifiers));
+            ScreenKeyboardEvents.beforeKeyRelease(screen).register((released, key, scanCode, modifiers) ->
+                clearShortcutCharacter(released));
+            ScreenMouseEvents.afterMouseClick(screen).register((clicked, mouseX, mouseY, button) ->
+                reclaimSearchFieldFocus(clicked));
+            attachNativeSearchFields(screen, ModularUI.from(holder));
+        });
     }
 
-    @SubscribeEvent
-    public static void onScreenRender(ScreenEvent.Render.Pre event) {
-        prepareSearchFields(event.getScreen());
-        if (event.getScreen() instanceof AbstractContainerScreen<?> container
+    private static void beforeRender(Screen screen) {
+        prepareSearchFields(screen);
+        if (screen instanceof AbstractContainerScreen<?> container
                 && container.getMenu() instanceof ModularUIContainer holder
                 && ModularUI.from(holder) != null) {
             for (var preview : ModularUI.from(holder).getElementsByType(CraftingInterfaceUI.PatternPreview.class)) {
@@ -56,9 +64,8 @@ public final class CraftingInterfaceClientUI {
         }
     }
 
-    @SubscribeEvent
-    public static void onScreenRenderPost(ScreenEvent.Render.Post event) {
-        if (!(event.getScreen() instanceof AbstractContainerScreen<?> container)
+    private static void afterRender(Screen screen, GuiGraphics graphics, int mouseX, int mouseY) {
+        if (!(screen instanceof AbstractContainerScreen<?> container)
                 || container.getMenu().getCarried().isEmpty()
                 || !(container.getMenu() instanceof ModularUIContainer holder)) return;
         var modularUI = ModularUI.from(holder);
@@ -70,30 +77,7 @@ public final class CraftingInterfaceClientUI {
         var tooltip = preview.collectHoverTooltips();
         if (tooltip == null || tooltip.tooltipTexts().isEmpty()) return;
         // LDLib suppresses its tooltip pass when the cursor carries an item; draw this insertion hint afterwards.
-        event.getGuiGraphics().renderComponentTooltip(Minecraft.getInstance().font, cn.dancingsnow.neoecoae.platform.JdkCompat.first(tooltip.tooltipTexts()),
-                event.getMouseX(), event.getMouseY());
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onKeyPressed(ScreenEvent.KeyPressed.Pre event) {
-        if (handleSearchKeyPressed(event.getScreen(), event.getKeyCode(), event.getScanCode(), event.getModifiers())) {
-            event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onCharTyped(ScreenEvent.CharacterTyped.Pre event) {
-        if (handleSearchCharTyped(event.getScreen(), event.getCodePoint(), event.getModifiers())) event.setCanceled(true);
-    }
-
-    @SubscribeEvent
-    public static void onKeyReleased(ScreenEvent.KeyReleased.Pre event) {
-        clearShortcutCharacter(event.getScreen());
-    }
-
-    @SubscribeEvent
-    public static void onMousePressed(ScreenEvent.MouseButtonPressed.Post event) {
-        reclaimSearchFieldFocus(event.getScreen());
+        graphics.renderComponentTooltip(Minecraft.getInstance().font, JdkCompat.first(tooltip.tooltipTexts()), mouseX, mouseY);
     }
 
     public static CraftingInterfaceUI.SearchField createSearchField(Consumer<String> responder) {
@@ -104,7 +88,7 @@ public final class CraftingInterfaceClientUI {
         return new PatternItemSlotClient(slot);
     }
 
-    public static void attachNativeSearchFields(ScreenEvent.Init.Post event, ModularUI modularUI) {
+    private static void attachNativeSearchFields(Screen screen, ModularUI modularUI) {
         if (modularUI == null) {
             return;
         }
@@ -117,17 +101,17 @@ public final class CraftingInterfaceClientUI {
                 continue;
             }
             // Re-register on every init/resize. Screen.rebuildWidgets() clears children.
-            event.removeListener(nativeField.editBox);
-            event.addListener(nativeField.editBox);
+            // Adding a widget that is already present moves it to the end.
+            Screens.getButtons(screen).add(nativeField.editBox);
             if (first == null) {
                 first = nativeField;
             }
             if (nativeField.prefersFocus()) preferred = nativeField;
         }
         if (preferred != null) {
-            preferred.restoreNativeFocus(event.getScreen());
+            preferred.restoreNativeFocus(screen);
         } else if (first != null) {
-            first.claimNativeFocus(event.getScreen());
+            first.claimNativeFocus(screen);
         }
     }
 
@@ -144,18 +128,6 @@ public final class CraftingInterfaceClientUI {
         if (searchFields.isEmpty()) return false;
         clearShortcutCharacter(screen);
         NativeSearchField field = focusedSearchField(screen);
-        var quickQuery = EAEPQuickSearch.query(keyCode, scanCode, modifiers);
-        if (quickQuery.isPresent()) {
-            if (field == null) field = searchFields.stream().filter(NativeSearchField.class::isInstance)
-                    .map(NativeSearchField.class::cast).findFirst().orElse(null);
-            if (field != null) {
-                field.claimNativeFocus(screen);
-                field.setSearchValue(quickQuery.get());
-                // GLFW sends a separate char callback even when the shortcut's key event was canceled.
-                field.suppressShortcutCharacter = true;
-                return true;
-            }
-        }
         if (field != null && keyCode == GLFW.GLFW_KEY_TAB) {
             List<NativeSearchField> fields = searchFields.stream()
                     .filter(NativeSearchField.class::isInstance).map(NativeSearchField.class::cast).toList();
@@ -304,12 +276,13 @@ public final class CraftingInterfaceClientUI {
             if (x != nativeX) editBox.setX(nativeX = x);
             if (y != nativeY) editBox.setY(nativeY = y);
             if (width != nativeWidth) editBox.setWidth(nativeWidth = width);
-            if (height != nativeHeight) editBox.setHeight(nativeHeight = height);
+            if (height != nativeHeight) editBox.setBoxHeight(nativeHeight = height);
         }
 
         private final class PositionedEditBox extends EditBox implements cn.dancingsnow.neoecoae.client.gui.widget.NEEditBoxStyle {
             private boolean textShadow=true;
             public void setTextShadow(boolean value){textShadow=value;}
+            private void setBoxHeight(int value){height=value;}
             public boolean neoecoae$textShadow(){return textShadow;}
             private PositionedEditBox() {
                 super(Minecraft.getInstance().font, 0, 0, 1, TOOL_BUTTON_SIZE,

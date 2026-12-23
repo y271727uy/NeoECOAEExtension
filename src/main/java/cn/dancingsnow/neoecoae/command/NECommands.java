@@ -29,10 +29,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import cn.dancingsnow.neoecoae.grid.NEMachineLookup;
 
 public final class NECommands {
@@ -41,8 +41,8 @@ public final class NECommands {
 
     private NECommands() {}
 
-    public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(literal("neoecoae")
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(literal("neoecoae")
             .requires(source -> source.hasPermission(2))
             .then(literal("network_report").executes(context -> {
                 context.getSource().sendSuccess(() -> Component.literal(
@@ -114,28 +114,27 @@ public final class NECommands {
         return true;
     }
 
-    public static void onStorageRecoverClick(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND) return;
+    public static InteractionResult onStorageRecoverClick(Player clicker, Level level, InteractionHand hand, BlockHitResult hit) {
+        if (!(clicker instanceof ServerPlayer player) || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         RecoveryRequest request = STORAGE_RECOVERY.get(player.getUUID());
-        if (request == null) return;
+        if (request == null) return InteractionResult.PASS;
         if (!player.hasPermissions(2)) {
             STORAGE_RECOVERY.remove(player.getUUID());
-            return;
+            return InteractionResult.PASS;
         }
-        if (!(event.getLevel().getBlockEntity(event.getPos()) instanceof ECOStorageSystemBlockEntity host)
-                || !ECOStorageSystemBlock.isPlayerCloseEnough(event.getLevel(), event.getPos(), player)) return;
-        event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.CONSUME);
+        if (!(level.getBlockEntity(hit.getBlockPos()) instanceof ECOStorageSystemBlockEntity host)
+                || !ECOStorageSystemBlock.isPlayerCloseEnough(level, hit.getBlockPos(), player)) return InteractionResult.PASS;
         if (executeRecover(host, request, player::sendSystemMessage, player::sendSystemMessage)) {
             STORAGE_RECOVERY.remove(player.getUUID());
         }
+        return InteractionResult.CONSUME;
     }
 
-    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        STORAGE_RECOVERY.remove(event.getEntity().getUUID());
+    public static void onPlayerLoggedOut(ServerPlayer player) {
+        STORAGE_RECOVERY.remove(player.getUUID());
     }
 
-    public static void onServerStopped(ServerStoppedEvent event) {
+    public static void onServerStopped() {
         STORAGE_RECOVERY.clear();
     }
 

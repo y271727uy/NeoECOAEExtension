@@ -35,7 +35,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.items.IItemHandler;
+import appeng.api.inventories.InternalInventory;
+import cn.dancingsnow.neoecoae.util.CellHostStorage;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -48,7 +49,9 @@ public class ECODriveBlockEntity extends cn.dancingsnow.neoecoae.blocks.entity.N
     @Getter
     private final FieldManagedStorage syncStorage = new FieldManagedStorage(this);
 
-    public final IItemHandler HANDLER = new CellHostItemHandler(this);
+    public final InternalInventory HANDLER = new CellHostItemHandler(this);
+    @Getter
+    private final CellHostStorage itemStorage = new CellHostStorage(this);
 
     @Getter
     @DescSynced
@@ -599,8 +602,7 @@ public class ECODriveBlockEntity extends cn.dancingsnow.neoecoae.blocks.entity.N
         independentStorage = cellInventory != null && cellInventory.getTier() == cn.dancingsnow.neoecoae.api.ECOTier.L9
             && (!(cellInventory instanceof ECOStorageCell ordinary)
                 || ordinary instanceof cn.dancingsnow.neoecoae.grid.storage.bulk.ECOBulkStorageCell
-                || ordinary instanceof cn.dancingsnow.neoecoae.grid.storage.cell.ECOInfiniteResourceCell
-                || cn.dancingsnow.neoecoae.integration.biggerae2.BiggerAE2SingularityPowerService.isSingularity(cellStack));
+                || ordinary instanceof cn.dancingsnow.neoecoae.grid.storage.cell.ECOInfiniteResourceCell);
         matrixIndicator = getMatrixIndicator(cellInventory);
     }
 
